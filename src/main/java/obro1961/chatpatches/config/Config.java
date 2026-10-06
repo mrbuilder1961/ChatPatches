@@ -228,8 +228,7 @@ public class Config {
 	 * suffix}, and {@code rgbColor} are then applied accordingly.
      */
     private MutableComponent makeText(String formatStr, String varStr, String prefix, String suffix, int rgbColor) {
-        return text(prefix + fillVars(formatStr, varStr) + suffix)
-			./*? if >1.20.2 {*/withColor(rgbColor)/*?} else {*//*setStyle(Style.EMPTY.withColor(rgbColor))*//*?}*/;
+        return text(prefix + fillVars(formatStr, varStr) + suffix)./*$ with_color 'rgbColor' {*/withColor(rgbColor)/*$}*/;
     }
 
 	private MutableComponent makeText(String formatStr, String varStr, int rgbColor) {

@@ -295,6 +295,9 @@ stonecutter { // https://stonecutter.kikugie.dev/wiki/config/params
     }
 
     swaps {
+        val v1202 = current.parsed >= "1.20.2"
+        put("with_color", if(v1202) "withColor($1)" else "setStyle(Style.EMPTY.withColor($1))")
+
         val v1215 = current.parsed >= "1.21.5"
         // all of these require 'new' before them, regardless of version
         put("open_url", if(v1215) "ClickEvent.OpenUrl(URI.create($1))" else "ClickEvent(ClickEvent.Action.OPEN_URL, $1)") // java.net.URI is always available
