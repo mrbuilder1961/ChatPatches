@@ -286,7 +286,7 @@ stonecutter { // https://stonecutter.kikugie.dev/wiki/config/params
         match(loader, "fabric", "neo", "forge")
     }
 
-    dependencies {
+    targets {
         put("java", javaStr())
         put("config", when {
             current.parsed >= "1.19" -> "yacl"
@@ -307,6 +307,11 @@ stonecutter { // https://stonecutter.kikugie.dev/wiki/config/params
         val v1219 = current.parsed >= "1.21.9"
         put("key_args", if(v1219) "key" else "keyCode, scanCode, modifiers")
         put("mouse_args", if(v1219) "mouse, bl" else "mX, mY, button")
+
+        val v264 = current.parsed >= "26.4-*"
+        put("graphics_params", if(v264) "" else ", int mX, int mY, float delta")
+        put("graphics_args", if(v264) "" else ", mX, mY, delta")
+        //TODO
     }
 
     // https://stonecutter.kikugie.dev/wiki/config/params#replacement-overlapping:~:text=Excluded%20matches !!!
@@ -356,10 +361,21 @@ stonecutter { // https://stonecutter.kikugie.dev/wiki/config/params
         str(v262, "gui.getChat()", "gui.hud.getChat()") // how clear and verbose Mojang!
         str(v262, ".setScreen(", ".gui.setScreen(")
 
-        val v263 = current.parsed > "26.2" // >= "26.3"
+        val v263 = current.parsed >= "26.3"
         str(v263, "net.minecraft.resources.RegistryFi", "net.minecraft.core.registries.codec.RegistryFi")
         str(v263, "org.lwjgl.glfw.GLFW", "com.mojang.blaze3d.platform.InputConstants")
         str(v263, "GLFW.GLFW_", "InputConstants.")
+
+        val v264 = current.parsed >= "26.4-*"
+        str(v264, ".visit(", ".visitUnbounded(")
+        str(v264, "(GuiGraphicsExtractor graphics, int mX, int mY, float delta", "(GuiGraphicsExtractor graphics", "condense_extract_params")
+        str(v264, "extractRenderState(graphics, mX, mY, delta)", "extractRenderState(graphics)", "condense_extract_args")
+        // these two are required bc the back-replacement doesn't run properly with the GG<->GGE replacement; explicit ones are required
+        str(!v261, "(GuiGraphicsExtractor graphics, int mX, int mY, float delta", "(GuiGraphics graphics, int mX, int mY, float delta",
+            "expand_graphics_params_old")
+        str(!v261, "extractRenderState(graphics, mX, mY, delta)", "render(graphics, mX, mY, delta)", "expand_graphics_args_old")
+        // ^ todo: there has GOT to be a cleaner and more effective way to do allat
+        str(v264, "text.toFlatList()", "VersionUtil.toFlatList(text)")
     }
 }
 

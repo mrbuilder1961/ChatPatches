@@ -13,6 +13,13 @@ import obro1961.chatpatches.ChatPatches;
 import obro1961.chatpatches.config.Config;
 import obro1961.chatpatches.mixin.gui.ChatComponentMixin;
 
+//? if >=26.4-* {
+//import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+//import net.minecraft.network.chat.Component;
+//import net.minecraft.network.chat.Style;
+//import java.util.List;
+//import java.util.Optional;
+//?}
 //? if <=1.20.1 {
 //import com.mojang.datafixers.util.Either;
 //import com.mojang.serialization.Codec;
@@ -141,6 +148,19 @@ public class VersionUtil {
 	public static int getEoEIndex(double mX, double mY) {
 		return getMessageEndIndexAt(screenToChatX(mX), screenToChatY(mY));
 	}
+	//?}
+
+	//? if >=26.4-* {
+	/*public static List<Component> toFlatList(Component text) {
+		List<Component> result = new ObjectArrayList<>();
+		text.visitUnbounded((style, contents) -> {
+			if(!contents.isEmpty()) {
+				result.add(Component.literal(contents).withStyle(style));
+			}
+			return Optional.empty();
+		}, Style.EMPTY);
+		return result;
+	}*/
 	//?}
 
 	/*? if <=1.20.1 {*/

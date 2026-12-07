@@ -275,7 +275,7 @@ public class ContextMenu implements GuiEventListener {
 				protected void /*? if >=1.21.11 {*/extractContents/*?} else {*//*extractWidget*//*?}*/(GuiGraphicsExtractor graphics, int mX, int mY, float delta) {
 					/*? if >=1.21.11 {*/
 					// both lines pulled from Button.Plain
-					extractDefaultSprite(graphics);
+					extractDefaultSprite(graphics/*stonecutter: todo (this is a block)*/);
 					extractDefaultLabel(graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
 					/*?} else {*/
 					/*super.renderWidget(graphics, mX, mY, delta);*/
@@ -454,7 +454,7 @@ public class ContextMenu implements GuiEventListener {
 				if(unix != null && !unix.isEmpty() && config.contextTimeFormat != null && !config.contextTimeFormat.isBlank()) {
 					try {
 						long millis = Long.parseLong(unix);
-						return Component.literal(new SimpleDateFormat(config.contextTimeFormat).format(new Date(millis)));
+						return literal(new SimpleDateFormat(config.contextTimeFormat).format(new Date(millis)));
 					} catch(Exception e) {
 						logReportMsg(e);
 					}
@@ -462,7 +462,7 @@ public class ContextMenu implements GuiEventListener {
 				return UNKNOWN.apply(FORMATTED_TIME);
 			});
 			registerCopyButton(UNIX, 1, null, () ->
-				unix != null && !unix.isEmpty() ? Component.literal(unix) : UNKNOWN.apply(UNIX)
+				unix != null && !unix.isEmpty() ? literal(unix) : UNKNOWN.apply(UNIX)
 			);
 
 		// dupe counter buttons - conditional
@@ -556,20 +556,23 @@ public class ContextMenu implements GuiEventListener {
 	 *
 	 * @see ChatScreenMixin#renderCustomWidgets(GuiGraphicsExtractor, int, int, float, CallbackInfo)
 	 */
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mX, int mY, float delta) {
+	public void extractRenderState(/*~ if <=26.1 'GuiGraphicsExtractor' -> 'GuiGraphics' >> '/'*/GuiGraphicsExtractor graphics /*$ graphics_params {*/, int mX, int mY, float delta/*$}*/) {
+		/*stonecutter: thank you kiku for your service but this fucking bug where shit just doesnt apply for no fucking reason is really pissing me the fuck off. pleas for rthge love of sanity fix it already.*/
 		if(noOp) {
 			return;
 		}
 
-		extractSelectionOutline(graphics/*, mX, mY, delta*/);
-		extractMenuButtons(graphics, mX, mY, delta);
+		// todo fuck these damn swaps
+		extractSelectionOutline(graphics /*$ graphics_args {*/, mX, mY, delta/*$}*/);
+		extractMenuButtons(graphics /*$ graphics_args {*/, mX, mY, delta/*$}*/);
 	}
 
 	/**
 	 * Renders a selection outline around the hovered message lines
 	 * in the chat, to indicate which message will be copied.
 	 */
-	private void extractSelectionOutline(GuiGraphicsExtractor graphics/*, int mX, int mY, float delta*/) {
+	@SuppressWarnings("unused") // conforms parameters to the Minecraft render signature style
+	private void extractSelectionOutline(GuiGraphicsExtractor graphics, int mX, int mY, float delta) {
 		if(visibleLines == 0 || visibleMessageIndex == -1) {
 			return;
 		}

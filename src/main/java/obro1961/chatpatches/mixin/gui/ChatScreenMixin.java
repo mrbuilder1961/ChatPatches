@@ -46,32 +46,6 @@ import java.util.regex.PatternSyntaxException;
 import static obro1961.chatpatches.ChatPatches.config;
 import static obro1961.chatpatches.ChatPatches.id;
 
-//? if >=1.21.9 {
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-//?}
-//? if <=1.21.10 {
-//import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
-//?}
-//? if >=1.21.11 {
-import net.minecraft.client.gui.ActiveTextCollector;
-//?} else {
-//import net.minecraft.client.gui.Font;
-//?}
-//? if >=1.21.9 {
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-//?} else {
-//import net.minecraft.client.gui.navigation.CommonInputs;
-//?}
-//? if >=1.21.6 {
-import net.minecraft.client.renderer.RenderPipelines;
-//?}
-//? if <=1.21.10 {
-//import net.minecraft.network.chat.Style;
-//?}
-import org.apache.commons.lang3./*? if >=1.21.11 {*/Strings/*?} else {*//*StringUtils*//*?}*/;
-
 /**
  * The main entrypoint mixin for chat GUI modifications,
  * notably search and context menu functionality.
@@ -263,7 +237,14 @@ public abstract class ChatScreenMixin extends Screen implements ChatScreenAccess
 	 *     </ol>
 	 * </ol>
 	 */
-	@Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
+	@Inject(
+		method = "extractRenderState",
+		at = @At(
+			value = "INVOKE",
+			/*~ if <=26.3 ';)V' -> ';IIF)V' >>+ ')V"'*/
+			target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"
+		)
+	)
 	private void renderCustomWidgets(GuiGraphicsExtractor graphics, int mX, int mY, float delta, CallbackInfo ci) {
 		graphics.pose().pushMatrix();
 
@@ -287,7 +268,7 @@ public abstract class ChatScreenMixin extends Screen implements ChatScreenAccess
 		if(showSettingsMenu && config.search) {
 			// prepub use demo_background.png instead, but idk how to make it nine-sliced bc by default it's too big -> update preview photos (config & cf/mr)
 			graphics.blit(
-				/*? if >=1.21.6 {*/RenderPipelines.GUI_TEXTURED,/*?}*/
+				/*? if >26.3 {*//*GuiPipeline.TEXTURED,*//*?} elif >=1.21.6 {*/RenderPipelines.GUI_TEXTURED,/*?}*/
 				id("textures/gui/search_settings_panel.png"),
 				MENU_X, height + MENU_Y_OFFSET, 0, 0, MENU_WIDTH, MENU_HEIGHT, MENU_WIDTH, MENU_HEIGHT
 			);

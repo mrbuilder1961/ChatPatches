@@ -1,6 +1,5 @@
 package obro1961.chatpatches.util;
 
-import com.google.common.collect.Lists;
 import com.mojang.authlib.GameProfile;
 import it.unimi.dsi.fastutil.Pair;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -269,7 +268,8 @@ public class ChatUtil {
 		LOGGER.debug("Deleted '{}' at index {} with {} visible(s)", deleted.content().getString(), messageIndex, deletedVisibles.size());
 
 		if(playBurnSound) {
-			mc().getSoundManager().playDelayed(SimpleSoundInstance.forUI(SoundEvents.LAVA_EXTINGUISH, 1.0f), 5);
+			// note: changed from forUI() in 26.4 bc of annoying arg change; doesn't seem to have a meaningful effect
+			mc().getSoundManager().playDelayed(SimpleSoundInstance.forAmbientAddition(SoundEvents.LAVA_EXTINGUISH), 5);
 		}
 
 		return ObjectObjectImmutablePair.of(deleted, deletedVisibles); // i think these are usually immutable but i don't really know if it's bad to make

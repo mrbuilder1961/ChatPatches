@@ -18,7 +18,7 @@ fun registerLoaderBuildTask(loader: String) {
 
         // builds the loader's jars (lazily)
         dependsOn(
-            stonecutter.tasks.named("build") {
+            stonecutter.tasks.names("build") {
                 metadata.project.endsWith(loader)
             }
         )

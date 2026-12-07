@@ -121,7 +121,7 @@ public class TextUtil {
 		} else if(o instanceof Component) {
 			return (MutableComponent) o;
 		} else {
-			return Component.literal(o instanceof FormattedText ft ? ft.getString() : String.valueOf(o));
+			return Component.literal(o instanceof FormattedText ft ? ft.getString(/*? if >26.3 >> ')'*//*FormattedText.DEFAULT_MAX_ITERATION*/) : String.valueOf(o));
 		}
 	}
 
