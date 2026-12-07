@@ -1,5 +1,11 @@
 # Changelog
 
+## Chat Patches `8.0.1` for Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1-4 on Fabric, Quilt
+- Updated to 26.4!
+- I've been super busy recently, but I'm hoping to push some fixes and new features soon; stay tuned!
+- Also, I will probably drop support for older versions again soon: if you really would like any to remain supported, 
+  please let me know through the [Discord](https://discord.gg/3MqBvNEyMz)!
+
 ## Chat Patches `8.0.0` for Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1-3 on Fabric, Quilt
 - Honestly idk why we've been in alpha for so long - it's dumb - so we're back to full releases!
 - Signatures (`.asc` files) are now uploaded with Modrinth releases for added security!

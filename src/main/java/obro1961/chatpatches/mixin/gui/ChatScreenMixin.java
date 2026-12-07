@@ -46,6 +46,24 @@ import java.util.regex.PatternSyntaxException;
 import static obro1961.chatpatches.ChatPatches.config;
 import static obro1961.chatpatches.ChatPatches.id;
 
+import com.llamalad7.mixinextras.injector./*? if >=1.21.11 {*/ModifyReturnValue/*?} else {*//*v2.WrapWithCondition*//*?}*/;
+import net.minecraft.client.gui./*? if >=1.21.11 {*/ActiveTextCollector/*?} else {*//*Font*//*?}*/;
+import org.apache.commons.lang3./*? if >=1.21.11 {*/Strings/*?} else {*//*StringUtils*//*?}*/;
+//? if >=1.21.9 {
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+//?} else {
+//import net.minecraft.client.gui.navigation.CommonInputs;
+//?}
+//? if >=1.21.6 {
+//~ if >26.3 'renderer.RenderPipelines' -> 'gui.GuiPipeline' >> ';'
+import net.minecraft.client.renderer.RenderPipelines;
+//?}
+//? if <=1.21.10 {
+//import net.minecraft.network.chat.Style;
+//?}
+
 /**
  * The main entrypoint mixin for chat GUI modifications,
  * notably search and context menu functionality.
@@ -206,6 +224,8 @@ public abstract class ChatScreenMixin extends Screen implements ChatScreenAccess
 		regexButton = makeSettingButton("regex", 22);
 
 		if(config.search) {
+			// fixme 2: NEVER FUCKING ENDING search button renders under the context menu, since 1.20.1
+			//  (context menu icons render above but in every other version, both render under)!!!
 			addRenderableWidget(searchButton); // simplifies rendering; it should be called automatically bc it's unconditionally shown or hidden
 			addWidget(searchField);
 		}
