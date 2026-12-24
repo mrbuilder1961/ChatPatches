@@ -145,10 +145,6 @@ modstitch {
         println("Non-release version component: ${nonReleaseComponent.removePrefix("!")}$note")
     }
 
-    // warning: inconsistent processed.ct file generation
-    classTweaker = sc.process(rootProject.file("src/main/resources/access.ct"), ".gradle/processed.ct")
-    //validateClassTweaker = providers.gradleProperty("forceValidation").getOrElse("").toBoolean()
-
     parchment {
         dep("parchment") { mappingsVersion = it }
     }
@@ -389,6 +385,12 @@ stonecutter { // https://stonecutter.kikugie.dev/wiki/config/params
 
         str(v264, "text.toFlatList()", "VersionUtil.toFlatList(text)")
     }
+}
+
+modstitch {
+    // must be specified after Stonecutter's replacements are loaded, otherwise they're not applied to `processed.ct`
+    classTweaker = sc.process(rootProject.file("src/main/resources/access.ct"), ".gradle/processed.ct")
+    //validateClassTweaker = providers.gradleProperty("forceValidation").getOrElse("").toBoolean()
 }
 
 publishMods {
