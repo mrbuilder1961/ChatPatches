@@ -14,17 +14,17 @@ import obro1961.chatpatches.config.Config;
 import obro1961.chatpatches.mixin.gui.ChatComponentMixin;
 
 //? if >=26.4 {
-//import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-//import net.minecraft.network.chat.Component;
-//import net.minecraft.network.chat.Style;
-//import java.util.List;
-//import java.util.Optional;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import java.util.List;
+import java.util.Optional;
 //?}
 //? if <=1.20.1 {
-//import com.mojang.datafixers.util.Either;
-//import com.mojang.serialization.Codec;
-//import java.util.function.Function;
-//?}
+/*import com.mojang.datafixers.util.Either;
+import com.mojang.serialization.Codec;
+import java.util.function.Function;
+*///?}
 
 /**
  * Contains methods present in some versions but not others - whether because
@@ -67,8 +67,8 @@ public class VersionUtil {
 			throw new IllegalStateException("Existing ClientLevel not found; fallback not present");
 		}
 		//?} else {
-		/*return ops;*/
-		//?}
+		/*return ops;
+		*///?}
 	}
 
 	//? if >=1.21.11 {
@@ -151,7 +151,7 @@ public class VersionUtil {
 	//?}
 
 	//? if >=26.4 {
-	/*public static List<Component> toFlatList(Component text) {
+	public static List<Component> toFlatList(Component text) {
 		List<Component> result = new ObjectArrayList<>();
 		text.visitUnbounded((style, contents) -> {
 			if(!contents.isEmpty()) {
@@ -160,12 +160,12 @@ public class VersionUtil {
 			return Optional.empty();
 		}, Style.EMPTY);
 		return result;
-	}*/
+	}
 	//?}
 
 	/*? if <=1.20.1 {*/
 	/*public static <T> Codec<T> withAlternative(Codec<T> codec, Codec<? extends T> alternative) {
 		return Codec.either(codec, alternative).xmap(either -> either.map(Function.identity(), Function.identity()), Either::left);
-	}*/
-	/*?}*/
+	}
+	*//*?}*/
 }

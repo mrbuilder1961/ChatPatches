@@ -381,6 +381,7 @@ stonecutter { // https://stonecutter.kikugie.dev/wiki/config/params
         // these two are explicitly needed bc their child replacements overlap and subsequently only one applies :/
         str(v264, "extractRenderState(graphics, mX, mY, delta)", "extractRenderState(graphics)", "combined_render_state_args")
         str(!v261, "extractRenderState(graphics, mX, mY, delta)", "render(graphics, mX, mY, delta)", "combined_render_state_args_old")
+        // FIXME: 26.4+ render(\\w+)\\(graphics\\) <-> extract(....) fails `condense_extract_args` - we need a new combined_... replacement
         // (takeaway from this hell: overlaps silently cancel competing replacements, but identical matches [like the two above] work fine)
 
         str(v264, "text.toFlatList()", "VersionUtil.toFlatList(text)")

@@ -74,8 +74,8 @@ public class DeletionWarningScreen extends WarningScreen {
 		layout.addChild(cancelButton.build());
 
 		return layout;
-		/*?} else {*//*
-		addRenderableWidget(proceedButton.pos(width / 2 - 155, 120 + yOffset).build());
+		/*?} else {*/
+		/*addRenderableWidget(proceedButton.pos(width / 2 - 155, 120 + yOffset).build());
         addRenderableWidget(cancelButton.pos(width / 2 - 155 + 160, 120 + yOffset).build());
 		*//*?}*/
 	}

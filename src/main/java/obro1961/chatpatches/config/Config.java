@@ -50,17 +50,17 @@ import static obro1961.chatpatches.util.TextUtil.text;
 
 import net.minecraft.network.chat.contents./*? if >1.20.2 {*/PlainTextContents/*?} else {*//*LiteralContents*//*?}*/;
 //? if <1.21.5 {
-//import net.minecraft.client.multiplayer.PlayerInfo;
-//?}
+/*import net.minecraft.client.multiplayer.PlayerInfo;
+*///?}
 //? if <=1.20.4 {
-//import net.minecraft.util.ExtraCodecs;
-//?}
+/*import net.minecraft.util.ExtraCodecs;
+*///?}
 //? if >=1.21.9 {
 import obro1961.chatpatches.integration.ChatHeadsIntegration;
 //?}
 //? if <=1.20.1 {
-//import obro1961.chatpatches.util.VersionUtil;
-//?}
+/*import obro1961.chatpatches.util.VersionUtil;
+*///?}
 
 //-? if >=26.3 {
 //-?}
@@ -402,8 +402,8 @@ public class Config {
 		/*? if >=1.21.5 {*/
 		if(player.gameMode() == null || !player.gameMode().isSurvival()) {
 		/*?} else {*/
-        /*if((Object)mc().getConnection().getPlayerInfo(player.getUUID()) instanceof PlayerInfo entry && !entry.getGameMode().isSurvival()) {*/
-		/*?}*/
+        /*if((Object)mc().getConnection().getPlayerInfo(player.getUUID()) instanceof PlayerInfo entry && !entry.getGameMode().isSurvival()) {
+		*//*?}*/
 			return chatShift;
 		}
 

@@ -63,8 +63,8 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 //?}
 //? if <1.20.2 {
-//import net.minecraft.resources.ResourceLocation;
-//?}
+/*import net.minecraft.resources.ResourceLocation;
+*///?}
 //? if >=1.21.9 {
 import net.minecraft.world.entity.player.PlayerSkin;
 //?} elif >=1.20.2 {
@@ -270,7 +270,7 @@ public class ContextMenu implements GuiEventListener {
 				 * out comments; unfortunately, this is atrocious to do automatically.
 				 */
 				@Override
-				protected void /*? if >=1.21.11 {*/extractContents(/*?} else {*//*renderWidget(*//*?}*/ GuiGraphicsExtractor graphics, int mX, int mY, float delta) {
+				protected void /*? if >=1.21.11 {*/extractContents(/*?} else {*//*renderWidget(*//*?}*/ GuiGraphicsExtractor graphics) {
 					/*? if >=1.21.11 { *space padding below blocks ~condense_extract_args~* */
 					// both lines pulled from Button.Plain
 					extractDefaultSprite( graphics );
@@ -441,8 +441,8 @@ public class ContextMenu implements GuiEventListener {
 						? Optional.of(value)
 					//?} else {
 					/*event != null
-						? Optional.of(event.getValue(HoverEvent.Action.SHOW_TEXT))*/
-					/*?}*/
+						? Optional.of(event.getValue(HoverEvent.Action.SHOW_TEXT))
+					*//*?}*/
 						: Optional.empty();
 				optional.ifPresent(hoverText -> registerCopyButton(TIMESTAMP_HOVER, hoverText));
 			}
@@ -478,7 +478,7 @@ public class ContextMenu implements GuiEventListener {
 			}
 		});
 		ObjectList<String> filePaths = Util.make(new ObjectArrayList<>(), l ->
-			text.visit((style, str) -> {
+			text.visitUnbounded((style, str) -> {
 				//? if >=1.21.5 {
 				if(style.getClickEvent() instanceof ClickEvent ce && (ce instanceof ClickEvent.OpenUrl || ce instanceof ClickEvent.OpenFile)) {
 					boolean isUrl = ce instanceof ClickEvent.OpenUrl;
@@ -549,18 +549,18 @@ public class ContextMenu implements GuiEventListener {
 	 * {@link #clickPos} and highlights its selected message
 	 * in chat.
 	 *
-	 * @see #extractSelectionOutline(GuiGraphicsExtractor, int, int, float)
-	 * @see #extractMenuButtons(GuiGraphicsExtractor, int, int, float)
+	 * @see #extractSelectionOutline(GuiGraphicsExtractor)
+	 * @see #extractMenuButtons(GuiGraphicsExtractor)
 	 *
-	 * @see ChatScreenMixin#renderCustomWidgets(GuiGraphicsExtractor, int, int, float, CallbackInfo)
+	 * @see ChatScreenMixin#extractCustomWidgets(GuiGraphicsExtractor, CallbackInfo)
 	 */
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mX, int mY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		if(noOp) {
 			return;
 		}
 
-		extractSelectionOutline(graphics, mX, mY, delta);
-		extractMenuButtons(graphics, mX, mY, delta);
+		extractSelectionOutline(graphics);
+		extractMenuButtons(graphics);
 	}
 
 	/**
@@ -568,7 +568,7 @@ public class ContextMenu implements GuiEventListener {
 	 * in the chat, to indicate which message will be copied.
 	 */
 	@SuppressWarnings("unused") // conforms parameters to the Minecraft render signature style
-	private void extractSelectionOutline(GuiGraphicsExtractor graphics, int mX, int mY, float delta) {
+	private void extractSelectionOutline(GuiGraphicsExtractor graphics) {
 		if(visibleLines == 0 || visibleMessageIndex == -1) {
 			return;
 		}
@@ -599,8 +599,8 @@ public class ContextMenu implements GuiEventListener {
 		graphics.pose().popMatrix();
 	}
 
-	private void extractMenuButtons(GuiGraphicsExtractor graphics, int mX, int mY, float delta) {
-		grid.buttons().forEach(w -> w.extractRenderState(graphics, mX, mY, delta));
+	private void extractMenuButtons(GuiGraphicsExtractor graphics) {
+		grid.buttons().forEach(w -> w.extractRenderState(graphics));
 	}
 
 
@@ -632,7 +632,7 @@ public class ContextMenu implements GuiEventListener {
 		}
 
 		// true - extra KeyCodes.isToggle check DOES pass
-		return grid.contains(focused) && focused.keyPressed(/*$ key_args {*/ key/*$}*/);
+		return grid.contains(focused) && focused.keyPressed(/*$ key_args {*/key/*$}*/);
 	}
 
 	/**
@@ -654,7 +654,7 @@ public class ContextMenu implements GuiEventListener {
 		if(!noOp && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			Optional<AbstractButton> opt = getHoveredButton(mX, mY);
 			// whether the button at (mX, mY) was clicked or not, otherwise return false and close the menu
-			return opt.isPresent() && opt.get().mouseClicked(/*$ mouse_args {*/ mouse, bl/*$}*/);
+			return opt.isPresent() && opt.get().mouseClicked(/*$ mouse_args {*/mouse, bl/*$}*/);
 		}
 
 		return false; // signifies that the menu should be closed (clicked off)

@@ -40,8 +40,8 @@ import static obro1961.chatpatches.ChatPatches.config;
 //? if >1.20.1 {
 import net.minecraft.util.NullOps;
 //?} else {
-//import com.mojang.serialization.JsonOps;
-//?}
+/*import com.mojang.serialization.JsonOps;
+*///?}
 //? if >=26.3 {
 import com.mojang.blaze3d.Blaze3D;
 //?}
@@ -304,8 +304,8 @@ public class YaclConfig extends Config {
 						//? if >=26.3 {
 						Blaze3D.openPath(ChatLog.PATH.getParent());
 						//?} else {
-						//Util.getPlatform().openFile(ChatLog.PATH.getParent().toFile());
-						//?}
+						/*Util.getPlatform().openFile(ChatLog.PATH.getParent().toFile());
+						*///?}
                     case "help.reloadConfig" -> deserialize();
                 }
             }

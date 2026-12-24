@@ -121,14 +121,14 @@ public class TextUtil {
 		} else if(o instanceof Component) {
 			return (MutableComponent) o;
 		} else {
-			return Component.literal(o instanceof FormattedText ft ? ft.getString(/*? if >26.3 >> ')'*//*FormattedText.DEFAULT_MAX_ITERATION*/) : String.valueOf(o));
+			return Component.literal(o instanceof FormattedText ft ? ft.getString(/*? if >=26.4 >> ')'*/FormattedText.DEFAULT_MAX_ITERATION) : String.valueOf(o));
 		}
 	}
 
 	/**
 	 * Walk the component-sibling tree in depth first order (aka render order).
-	 * Similar to {@code Component.visit()} but without using
-	 * {@code Component.getContents().visit()}, i.e. it will not decompose
+	 * Similar to {@code Component.visitUnbounded()} but without using
+	 * {@code Component.getContents().visitUnbounded()}, i.e. it will not decompose
 	 * translatables into parts.
 	 */
 	public static void walkTree(Component component, Style currentStyle, BiConsumer<Component, Style> consumer) {
@@ -144,7 +144,7 @@ public class TextUtil {
 	/**
 	 * Turns the component-sibling tree into a flat list.
 	 * Similar to {@code Component.toFlatList()} but using {@link #walkTree}
-	 * instead of {@code Component.visit()}.
+	 * instead of {@code Component.visitUnbounded()}.
 	 */
 	public static List<Component> linearize(Component component) {
 		List<Component> components = new ArrayList<>();
@@ -166,7 +166,7 @@ public class TextUtil {
 		var truncated = Component.empty();
 		int[] len = {0};
 
-		text.visit((style, str) -> {
+		text.visitUnbounded((style, str) -> {
 			if(str.length() + len[0] > max) {
 				if(len[0] >= max) {
 					return Optional.empty(); // if the text is the perfect length, don't add anything
@@ -249,8 +249,8 @@ public class TextUtil {
 		});
 
 		ObjectList<it.unimi.dsi.fastutil.Pair<String, Style>> aColors = new ObjectArrayList<>(), bColors = new ObjectArrayList<>();
-		a.visit(visitMaker.apply(aColors), Style.EMPTY);
-		b.visit(visitMaker.apply(bColors), Style.EMPTY);
+		a.visitUnbounded(visitMaker.apply(aColors), Style.EMPTY);
+		b.visitUnbounded(visitMaker.apply(bColors), Style.EMPTY);
 
 		return aColors.equals(bColors);
 	}
@@ -265,8 +265,8 @@ public class TextUtil {
 		AtomicReference<Style> lastStyle = new AtomicReference<>(Style.EMPTY); // ensures that the first equality check returns false
 
 		// TEST:this with complex components (ex. root w/ hex color so &r applies that..?)
-		for(Component part : text.toFlatList()) {
-			part.visit((style, str) -> {
+		for(Component part : VersionUtil.toFlatList(text)) {
+			part.visitUnbounded((style, str) -> {
 				if(str.isBlank()) {
 					// add the whitespace but don't format anything
 					builder.append(str);

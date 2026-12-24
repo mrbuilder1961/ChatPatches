@@ -9,8 +9,8 @@ import static obro1961.chatpatches.ChatPatches.id;
 //? if >=1.20.2 {
 import net.minecraft.client.gui.components.WidgetSprites;
 //?} else {
-//import net.minecraft.resources.ResourceLocation;
-//?}
+/*import net.minecraft.resources.ResourceLocation;
+*///?}
 //? if >=1.21.9 {
 import net.minecraft.client.input.MouseButtonEvent;
 //?}

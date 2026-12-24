@@ -21,7 +21,7 @@ public abstract class ScreenMixin {
     @Unique
 	private static final String FIX_CLICKTHROUGH_TARGET_METHOD = "extractRenderState" + "WithTooltipAndSubtitles";
     @Unique
-	private static final String FIX_CLICKTHROUGH_TARGET_REFERENCE = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;extractDeferredElements("/*? if >=26.1 <=26.3 {*/+ "IIF" /*?}*/ + ")V";
+	private static final String FIX_CLICKTHROUGH_TARGET_REFERENCE = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;extractDeferredElements("/*? if >=26.1 <=26.3 {*//*+ "IIF" *//*?}*/ + ")V";
 
 
     /**
@@ -36,12 +36,12 @@ public abstract class ScreenMixin {
 
     /*? if >=1.21.11 {*/
     @WrapWithCondition(method = FIX_CLICKTHROUGH_TARGET_METHOD, at = @At(value = "INVOKE", target = FIX_CLICKTHROUGH_TARGET_REFERENCE))
-    private boolean fixFuckassTooltipAndClickthrough(/*? if 1.21.11 {*//*GuiGraphicsExtractor receiver,*//*?}*/ GuiGraphicsExtractor graphics, int mX, int mY, float delta) {
+    private boolean fixFuckassTooltipAndClickthrough(/*? if 1.21.11 {*//*GuiGraphicsExtractor receiver,*//*?}*/ GuiGraphicsExtractor graphics) {
         if(((Screen) (Object) this) instanceof ChatScreen chatScreen) {
             ChatScreenAccess access = (ChatScreenAccess) chatScreen;
             ContextMenu menu = access.getContextMenu();
             //? if >=26.4 >>+ ';'
-            /*int mX = graphics.mouseX(), mY = graphics.mouseY();*/
+            int mX = graphics.mouseX(), mY = graphics.mouseY();
 
             boolean mouseOverMenu = access.isMouseOverSettingsMenu(mX, mY) || menu.isMouseOver(mX, mY);
             if(mouseOverMenu && graphics.deferredTooltip != null) {

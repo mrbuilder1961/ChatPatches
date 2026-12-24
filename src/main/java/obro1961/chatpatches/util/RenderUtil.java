@@ -30,8 +30,8 @@ public class RenderUtil {
 			/*? if >=1.21.6 {*/
 				opaque(xrgb)
 			/*?} else {*/
-				/*xrgb & NO_ALPHA_CHANNEL*/
-			/*?}*/
+				/*xrgb & NO_ALPHA_CHANNEL
+			*//*?}*/
 		;
 	}
 
