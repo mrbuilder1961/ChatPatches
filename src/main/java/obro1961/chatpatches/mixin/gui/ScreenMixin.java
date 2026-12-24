@@ -21,9 +21,7 @@ public abstract class ScreenMixin {
     @Unique
 	private static final String FIX_CLICKTHROUGH_TARGET_METHOD = "extractRenderState" + "WithTooltipAndSubtitles";
     @Unique
-    //~ render_extraction
 	private static final String FIX_CLICKTHROUGH_TARGET_REFERENCE = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;extractDeferredElements("/*? if >=26.1 <=26.3 {*/+ "IIF" /*?}*/ + ")V";
-    /*~ !render_extraction*/
 
 
     /**
@@ -38,7 +36,7 @@ public abstract class ScreenMixin {
 
     /*? if >=1.21.11 {*/
     @WrapWithCondition(method = FIX_CLICKTHROUGH_TARGET_METHOD, at = @At(value = "INVOKE", target = FIX_CLICKTHROUGH_TARGET_REFERENCE))
-    private boolean fixFuckassTooltipAndClickthrough(/*? if 1.21.11 {*//*GuiGraphicsExtractor receiver,*//*?}*/ GuiGraphicsExtractor graphics /*? if <=26.3 {*/, int mX, int mY, float partialTick/*?}*/) {
+    private boolean fixFuckassTooltipAndClickthrough(/*? if 1.21.11 {*//*GuiGraphicsExtractor receiver,*//*?}*/ GuiGraphicsExtractor graphics, int mX, int mY, float delta) {
         if(((Screen) (Object) this) instanceof ChatScreen chatScreen) {
             ChatScreenAccess access = (ChatScreenAccess) chatScreen;
             ContextMenu menu = access.getContextMenu();

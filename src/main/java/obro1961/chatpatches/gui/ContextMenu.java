@@ -150,7 +150,6 @@ public class ContextMenu implements GuiEventListener {
 	public final RenderUtil.MousePos clickPos;
 	private final GuiMessage selectedLine;
 	private final GameProfile messageSender;
-	//~ render_extraction
 	/**
 	 * The index of the visible message in {@link ChatComponent#trimmedMessages}
 	 * that is also {@linkplain GuiMessage.Line#endOfEntry EoE}. Used
@@ -222,7 +221,6 @@ public class ContextMenu implements GuiEventListener {
 			return l;
 		});
 
-		//~ !render_extraction
 		this.messageSender = extractMessageSender(selectedLine.content());
 	}
 
@@ -271,11 +269,11 @@ public class ContextMenu implements GuiEventListener {
 				 * Render replacements shouldn't be kept when applied to the versioned
 				 * out comments; unfortunately, this is atrocious to do automatically.
 				 */
-				@Override //~ render_extraction
-				protected void /*? if >=1.21.11 {*/extractContents/*?} else {*//*extractWidget*//*?}*/(GuiGraphicsExtractor graphics, int mX, int mY, float delta) {
-					/*? if >=1.21.11 {*/
+				@Override
+				protected void /*? if >=1.21.11 {*/extractContents(/*?} else {*//*renderWidget(*//*?}*/ GuiGraphicsExtractor graphics, int mX, int mY, float delta) {
+					/*? if >=1.21.11 { *space padding below blocks ~condense_extract_args~* */
 					// both lines pulled from Button.Plain
-					extractDefaultSprite(graphics/*stonecutter: todo (this is a block)*/);
+					extractDefaultSprite( graphics );
 					extractDefaultLabel(graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
 					/*?} else {*/
 					/*super.renderWidget(graphics, mX, mY, delta);*/
@@ -551,20 +549,18 @@ public class ContextMenu implements GuiEventListener {
 	 * {@link #clickPos} and highlights its selected message
 	 * in chat.
 	 *
-	 * @see #extractSelectionOutline(GuiGraphicsExtractor)
+	 * @see #extractSelectionOutline(GuiGraphicsExtractor, int, int, float)
 	 * @see #extractMenuButtons(GuiGraphicsExtractor, int, int, float)
 	 *
 	 * @see ChatScreenMixin#renderCustomWidgets(GuiGraphicsExtractor, int, int, float, CallbackInfo)
 	 */
-	public void extractRenderState(/*~ if <=26.1 'GuiGraphicsExtractor' -> 'GuiGraphics' >> '/'*/GuiGraphicsExtractor graphics /*$ graphics_params {*/, int mX, int mY, float delta/*$}*/) {
-		/*stonecutter: thank you kiku for your service but this fucking bug where shit just doesnt apply for no fucking reason is really pissing me the fuck off. pleas for rthge love of sanity fix it already.*/
+	public void extractRenderState(GuiGraphicsExtractor graphics, int mX, int mY, float delta) {
 		if(noOp) {
 			return;
 		}
 
-		// todo fuck these damn swaps
-		extractSelectionOutline(graphics /*$ graphics_args {*/, mX, mY, delta/*$}*/);
-		extractMenuButtons(graphics /*$ graphics_args {*/, mX, mY, delta/*$}*/);
+		extractSelectionOutline(graphics, mX, mY, delta);
+		extractMenuButtons(graphics, mX, mY, delta);
 	}
 
 	/**
@@ -606,7 +602,6 @@ public class ContextMenu implements GuiEventListener {
 	private void extractMenuButtons(GuiGraphicsExtractor graphics, int mX, int mY, float delta) {
 		grid.buttons().forEach(w -> w.extractRenderState(graphics, mX, mY, delta));
 	}
-	/*~ !render_extraction*/
 
 
 	/**

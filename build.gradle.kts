@@ -353,28 +353,36 @@ stonecutter { // https://stonecutter.kikugie.dev/wiki/config/params
         val v261 = current.parsed >= "26.1"
         str(v261, "net.minecraft.client.GuiMessage", "net.minecraft.client.multiplayer.chat.GuiMessage") // also conveniently covers GuiMessageTag!
         str(v261, "GuiGraphics", "GuiGraphicsExtractor")
-        str(v261, "render(", "extractRenderState(", "extract_render_state", true) // targets plain render(..) calls
-        str(v261, "\"render\"", "\"extractRenderState\"", "extract_render_state_target", true) // targets plain render(..) injectors
-        str(v261, "render", "extract", "render_extraction", false) // targets render<component>(..) calls
+        str(v261, "render(", "extractRenderState(", "extract_render_state", true) // plain render(..) calls
+        str(v261, "\"render\"", "\"extractRenderState\"", "extract_render_state_target", true) // plain render(..) injectors
+        // render<component>(..) calls
+        regex(v261) {
+            replace(Regex("render((?!RenderState)\\w+)\\("), "extract$1(",
+                Regex("extract((?!RenderState)\\w+)\\("), "render$1(")
+        }
 
         val v262 = current.parsed >= "26.2"
         str(v262, "gui.getChat()", "gui.hud.getChat()") // how clear and verbose Mojang!
         str(v262, ".setScreen(", ".gui.setScreen(")
 
         val v263 = current.parsed >= "26.3"
-        str(v263, "net.minecraft.resources.RegistryFi", "net.minecraft.core.registries.codec.RegistryFi")
+        str(v263, "net.minecraft.resources.RegistryFi", "net.minecraft.core.registries.codec.RegistryFi") // Registry(File|Fixed)Codec
         str(v263, "org.lwjgl.glfw.GLFW", "com.mojang.blaze3d.platform.InputConstants")
         str(v263, "GLFW.GLFW_", "InputConstants.")
 
         val v264 = current.parsed >= "26.4-*"
         str(v264, ".visit(", ".visitUnbounded(")
-        str(v264, "(GuiGraphicsExtractor graphics, int mX, int mY, float delta", "(GuiGraphicsExtractor graphics", "condense_extract_params")
-        str(v264, "extractRenderState(graphics, mX, mY, delta)", "extractRenderState(graphics)", "condense_extract_args")
-        // these two are required bc the back-replacement doesn't run properly with the GG<->GGE replacement; explicit ones are required
-        str(!v261, "(GuiGraphicsExtractor graphics, int mX, int mY, float delta", "(GuiGraphics graphics, int mX, int mY, float delta",
-            "expand_graphics_params_old")
-        str(!v261, "extractRenderState(graphics, mX, mY, delta)", "render(graphics, mX, mY, delta)", "expand_graphics_args_old")
-        // ^ todo: there has GOT to be a cleaner and more effective way to do allat
+        str(v264, "GuiGraphicsExtractor graphics, int mX, int mY, float delta", "GuiGraphicsExtractor graphics", "condense_extract_params")
+        str(v264, "(graphics, mX, mY, delta)", "(graphics)", "condense_extract_args")
+
+        // needed to fix unavoidable version conflict-overlaps + Stonecutter's string replacement engine
+        str(!v261, "GuiGraphicsExtractor graphics, int mX, int mY, float delta", "GuiGraphics graphics, int mX, int mY, float delta",
+            "combined_gge_extract_params")
+        // these two are explicitly needed bc their child replacements overlap and subsequently only one applies :/
+        str(v264, "extractRenderState(graphics, mX, mY, delta)", "extractRenderState(graphics)", "combined_render_state_args")
+        str(!v261, "extractRenderState(graphics, mX, mY, delta)", "render(graphics, mX, mY, delta)", "combined_render_state_args_old")
+        // (takeaway from this hell: overlaps silently cancel competing replacements, but identical matches [like the two above] work fine)
+
         str(v264, "text.toFlatList()", "VersionUtil.toFlatList(text)")
     }
 }
