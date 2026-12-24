@@ -505,7 +505,9 @@ publishMods {
         // but not shown to anyone (unless explicitly API requested)? sigh.
 
         // signatures *should* now be supported both via Modrinth's v3 API and thru MPP 2.2.0!
-        additionalFiles.from(tasks[signFinalJarTask])
+        additionalFile(tasks[signFinalJarTask]) {
+            type = SIGNATURE
+        }
 
         // specify id OR slug NOT both, +OPTIONAL specific version
         required.forEach(::requires)
