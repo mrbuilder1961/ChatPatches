@@ -95,8 +95,7 @@ public class ChatHeadsIntegration {
 	 * and <a href="https://github.com/mrbuilder1961/ChatPatches/issues/285">#285</a>.
 	 */
 	public static Optional<MutableComponent> extractHeadComponent(Component message) {
-		// in 26.1+ that comma and underscore is needed for whatever reason - some new J25 feature ig
-		if(message.getContents() instanceof ObjectContents(PlayerSprite ignored /*? if >=26.1 {*/, _/*?}*/)) {
+		if(message.getContents() instanceof ObjectContents(PlayerSprite ignored /*? if >=26.1 *this is prob a J25 feature :/* {*/, _/*?}*/)) {
 			return Optional.of((MutableComponent) message);
 		}
 

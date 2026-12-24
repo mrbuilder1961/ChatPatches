@@ -40,7 +40,7 @@ public abstract class ScreenMixin {
         if(((Screen) (Object) this) instanceof ChatScreen chatScreen) {
             ChatScreenAccess access = (ChatScreenAccess) chatScreen;
             ContextMenu menu = access.getContextMenu();
-            //? if >=26.4-* >>+ ';'
+            //? if >=26.4 >>+ ';'
             /*int mX = graphics.mouseX(), mY = graphics.mouseY();*/
 
             boolean mouseOverMenu = access.isMouseOverSettingsMenu(mX, mY) || menu.isMouseOver(mX, mY);

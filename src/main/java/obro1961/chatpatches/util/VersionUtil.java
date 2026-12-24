@@ -13,7 +13,7 @@ import obro1961.chatpatches.ChatPatches;
 import obro1961.chatpatches.config.Config;
 import obro1961.chatpatches.mixin.gui.ChatComponentMixin;
 
-//? if >=26.4-* {
+//? if >=26.4 {
 //import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 //import net.minecraft.network.chat.Component;
 //import net.minecraft.network.chat.Style;
@@ -150,7 +150,7 @@ public class VersionUtil {
 	}
 	//?}
 
-	//? if >=26.4-* {
+	//? if >=26.4 {
 	/*public static List<Component> toFlatList(Component text) {
 		List<Component> result = new ObjectArrayList<>();
 		text.visitUnbounded((style, contents) -> {
