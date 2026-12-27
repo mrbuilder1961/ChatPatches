@@ -9,7 +9,7 @@ on:
   push:
     paths:
       - '**'
-      - '!assets/chatpatches/**'
+      - '!src/main/resources/assets/chatpatches/**'
       - '**.ct' # only asset file that could cause a compile-time issue; intentionally ordered after the above entry
       - '!LICENSE'
       - '!**.md'
@@ -17,7 +17,7 @@ on:
   pull_request:
     paths:
       - '**'
-      - '!assets/chatpatches/**'
+      - '!src/main/resources/assets/chatpatches/**'
       - '**.ct'
       - '!LICENSE'
       - '!**.md'
