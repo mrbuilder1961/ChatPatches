@@ -486,7 +486,7 @@ publishMods {
         }
 
         required.forEach(::requires)
-        optionals.forEach(::optional)
+        optionals.filterNot { it == "no-chat-reports" }.forEach(::optional) // No Chat Reports is under fire from Mojang (and CurseForge too) </3
         incompatibles.forEach(::incompatible)
         embedded.forEach(::embeds)
     }
