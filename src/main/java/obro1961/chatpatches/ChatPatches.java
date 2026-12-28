@@ -1,4 +1,3 @@
-//~ yarnification
 package obro1961.chatpatches;
 
 import net.fabricmc.api.ClientModInitializer;

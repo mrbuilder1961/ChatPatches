@@ -307,12 +307,10 @@ stonecutter { // https://stonecutter.kikugie.dev/wiki/config/params
         val v264 = current.parsed >= "26.4-*"
         put("graphics_params", if(v264) "" else ", int mX, int mY, float delta")
         put("graphics_args", if(v264) "" else ", mX, mY, delta")
-        //TODO
     }
 
-    // https://stonecutter.kikugie.dev/wiki/config/params#replacement-overlapping:~:text=Excluded%20matches !!!
     replacements {
-        fun str(dir: Boolean, from: String, to: String, nameId: String? = null, defaultEnabled: Boolean = true) {
+        fun str(dir: Boolean, from: String, to: String, nameId: String? = null, defaultEnabled: Boolean = true, vararg exclusions: String) {
             val action: ReplacementContainer.StringReplacementSpec.() -> Unit = { replace(from, to) }
             val id = (if(defaultEnabled) "!" else "") + nameId
 
@@ -323,7 +321,11 @@ stonecutter { // https://stonecutter.kikugie.dev/wiki/config/params
                 string(dir, id, action)
             }
 
-            //println("REGISTERED STRING REPLACEMENT $id: '$from' ${if(dir) "->" else "<-"} '$to' (defaultEnabled = $defaultEnabled)")
+            for(exclusion: String in exclusions) {
+                string(dir) {
+                    replace(exclusion, exclusion)
+                }
+            }
         }
 
         val j21 = java() >= 21
@@ -332,9 +334,7 @@ stonecutter { // https://stonecutter.kikugie.dev/wiki/config/params
 
         val v1219 = current.parsed >= "1.21.9"
         str(v1219, "int keyCode, int scanCode, int modifiers", "KeyEvent key") // key_event
-        //str(v1219, "keyCode, scanCode, modifiers", "key") // key_args
         str(v1219, "double mX, double mY, int button", "MouseButtonEvent mouse, boolean bl") // mouse_event
-        //str(v1219, "mX, mY, button", "mouse, bl") // mouse_args
 
         val v1216 = current.parsed >= "1.21.6"
         str(v1216, "graphics.pose().pushPose();", "graphics.pose().pushMatrix();") // push_stack
@@ -342,9 +342,7 @@ stonecutter { // https://stonecutter.kikugie.dev/wiki/config/params
 
         val v12111 = current.parsed >= "1.21.11"
         str(v12111, "net.minecraft.Util", "net.minecraft.util.Util")
-        str(v12111, "ResourceLocation", "Identifier", "yarnification", false) // selectively enabled
-        // \- todo try out the specific disabling thing outlined in the docs so maybe i can auto enable this and selectively DISable it (perhaps
-        //     automatically too!) (/!\)
+        str(v12111, "ResourceLocation", "Identifier") // warning: used to be selectively enabled; seems fine now though
 
         val v261 = current.parsed >= "26.1"
         str(v261, "net.minecraft.client.GuiMessage", "net.minecraft.client.multiplayer.chat.GuiMessage") // also conveniently covers GuiMessageTag!
