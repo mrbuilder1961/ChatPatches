@@ -421,24 +421,28 @@ publishMods {
     fun specifyVersions(mcV: ListProperty<String>, mVL: (csv: String) -> Unit, modrinth: Boolean): Any? {
         val range = findProperty("mod.range") as String?
         val rangeList = range
-            ?.let {
-                it.substring(1, it.length - 1) // cuts off the enclosing brackets/parenthesis
+            ?.takeIf {
+                // ensures the range is a valid list/range
+                // (we currently cannot parse exclusive ranges with parentheses)
+                it.removeSurrounding("[", "]").length == it.length - 2
             }
+            ?.removeSurrounding("[", "]")
             ?.split(",")
 
         when {
             // if nothing is specified, use the only version we have
-            rangeList == null -> mcV.add(minecraft)
+            range == null -> mcV.add(minecraft)
 
-            // if there are no brackets, we have a list
-            !range.startsWith("[") && !range.startsWith("(") -> mVL(range)
+            // if the range has multiple commas, we have a list!
+            rangeList != null && rangeList.size > 2 -> mVL(rangeList.joinToString(","))
 
-            // otherwise, we have a range of versions!
-            // todo this might throw an error for strings like `[26.1,)` or `(,1.21.11]`
-            rangeList.size > 1 -> {
-                val start = rangeList[0]
+            // otherwise, we have one comma AKA a range of versions!
+            rangeList != null && rangeList.size == 2 -> {
+                val start = rangeList[0] // warning: a blank first string like `[,1.21.11]` will break this system
                 /*startInclusive = range.startsWith('[')*/
-                val end = if(currentIsActive) "latestRelease" else rangeList[1]
+                val end = rangeList[1].ifBlank {
+                    if(nonReleaseComponent != null) "latest" else "latestRelease"
+                }
                 /*endInclusive = range.endsWith(']')*/
 
                 if(modrinth) {
@@ -459,7 +463,7 @@ publishMods {
                 }
             }
 
-            else -> error("Invalid `mod.range` value specified: '$range'")
+            else -> error("Invalid `mod.range` value specified (ensure no exclusive bounds are in use): '$range'")
         }
         return null
     }
