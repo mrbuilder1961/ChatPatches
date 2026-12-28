@@ -668,6 +668,7 @@ public class ChatUtil {
 			Component incomingContent = getPart(incoming, MESSAGE_INDEX);
 
 			if(config.counterDividerList.contains(incomingContent.getString())) {
+				// idea: if we want to make an option to not consider the playername, all we'd have to do is compare getMsgPart(incoming, MSG_CONTENT_INDEX).getString() instead!
 				// if the incoming message is a divider, then leave it alone
 				continue;
 			/*} else if(Boundary.isBoundaryLine(incomingContent)) {

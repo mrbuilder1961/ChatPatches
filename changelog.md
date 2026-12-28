@@ -1,5 +1,9 @@
 # Changelog
 
+## Chat Patches `8.1.0` for Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1-4.1 on Fabric, Quilt
+- Fixed the chat log silently refusing to write to disk when entirely full
+- LOTS of under-the-hood dev changes, as always (this time there's some really nice stuff tho :D)
+
 ## Chat Patches `8.0.1` for Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1-4 on Fabric, Quilt
 - Updated to 26.4!
 - I've been super busy recently, but I'm hoping to push some fixes and new features soon; stay tuned!

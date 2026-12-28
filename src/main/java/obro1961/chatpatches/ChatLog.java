@@ -366,8 +366,14 @@ public class ChatLog {
         if(!config.chatlog) {
 			return;
 		}
-        if((messages.size() == lastMessageCount && history.size() == lastHistoryCount) || (messages.isEmpty() && history.isEmpty())) {
-			return; // don't write empty or old data
+		if(messages.isEmpty() && history.isEmpty()) {
+			return; // don't write empty data; it'll likely get overwritten soon
+		}
+        if(
+			(messages.size() == lastMessageCount && lastMessageCount < config.chatMaxMessages)
+			&& (history.size() == lastHistoryCount && lastHistoryCount < config.chatMaxMessages)
+		) {
+			return; // don't write old data (UNLESS we're at max capacity: this stops new data being silently locked in memory)
 		}
 
 		executeIoTask(() -> {
@@ -447,8 +453,6 @@ public class ChatLog {
         if(messageCount() > 0 || historyCount() > 0) {
 			/*? if >=1.21.9 {*/RenderSystem.assertOnRenderThread();/*?}*/
 			ChatComponent chat = mc().gui.hud.getChat();
-
-			// todo i think we just need to mixin to the delayed message queue thing, and here we cache the current setting, set it to ~5s delay, and mark some flag field true to be used in the mixin(s)!
 
 			history.forEach(chat::addRecentChat);
 			messages.forEach(msg -> chat.addMessage(msg, null, /*? if >=26.1 {*/GuiMessageSource.SYSTEM_CLIENT,/*?}*/ RESTORED_INDICATOR));

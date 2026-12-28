@@ -269,12 +269,6 @@ tasks {
     signFinalJarTask {
         dependsOn( if(sc.current.parsed >= "26.1") "jar" else "remapJar" )
     }
-
-    //prepub: do we need to declare a dependency for signFinalJarTask?
-    // it doesn't seem like it... but idk if gradle will crash out later
-    /*publishMods {
-        dependencies.get().dependsOn(tasks[signFinalJarTask])
-    }*/
 }
 
 stonecutter { // https://stonecutter.kikugie.dev/wiki/config/params

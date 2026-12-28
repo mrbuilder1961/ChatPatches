@@ -55,11 +55,7 @@ public class ChatPatches implements ClientModInitializer {
 			try {
 				// provides a consistent value when accessing the config, and avoids #327
 				// has to be done here because options isn't initialized at any earlier point :/
-				boolean saveChatDrafts = Minecraft.getInstance().options.saveChatDrafts().get();
-				// todo if there is any sort of onChanged callback i can register that'd be perfect
-				if(config.onlyInvasiveDrafting != saveChatDrafts) {
-					config.onlyInvasiveDrafting = saveChatDrafts;
-				}
+				config.onlyInvasiveDrafting = Minecraft.getInstance().options.saveChatDrafts().get();
 			} catch(Exception e) {
 				//LOGGER.warn("Couldn't access options.saveChatDrafts:", e); // it's not that important
 			}

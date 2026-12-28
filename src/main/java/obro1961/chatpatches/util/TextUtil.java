@@ -272,7 +272,6 @@ public class TextUtil {
 					builder.append(str);
 					return Optional.empty();
 				}
-				//elif str.contains("&*") {str.replaceAll("&*", "\\\\&*")} //todo
 
 				String leadingWhitespace = str.substring(0, str.indexOf(str.stripLeading()));
 

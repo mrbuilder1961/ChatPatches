@@ -7,8 +7,6 @@ assignees: ''
 
 ---
 
-// TODO: someday make this fancy with the Issue Form template (if supported on Codeberg)
-
 # WAIT!!! Before you continue:
 - [ ] Ensure you're experiencing your problem **on the latest version** of Chat Patches.
   - [ ] I'd also highly recommend ensuring all dependencies are up-to-date.
