@@ -22,8 +22,7 @@ val v = m("version")
 val minecraft = stonecutter.current.version
 val loader = when {
     modstitch.isLoom -> "fabric"
-    modstitch.isModDevGradle -> "neoforge"
-    modstitch.isModDevGradleLegacy -> "forge"
+    modstitch.isModDevGradle -> "neoforge" // todo: un-shorten `neo` everywhere, since lexforge is not applicable anymore
     else -> error("Invalid Modstitch loader ${modstitch.platform}")
 }
 val currentIsActive = minecraft == stonecutter.active?.version
@@ -75,8 +74,7 @@ fun mod(name: String, consumer: (prop: String) -> Unit) = prop("mod.$name", cons
 
 /**
  * Returns the property belonging to the current loader. For example, `l("api")`
- * will return the value of `fabric.api`, `neoforge.api`, or `forge.api` depending on
- * the current loader.
+ * will return `fabric.api` or `neoforge.api` depending on the current loader.
  */
 fun l(name: String, fallback: String? = null): String = p("$loader.$name", fallback)
 
@@ -191,7 +189,6 @@ modstitch {
         /*configureLoom {}*/
     }
 
-    // NeoForge, Forge
     moddevgradle {
         // Configures client runs for MDG, it is not done by default
         //defaultRuns(true, false) { "$loader $it" }
@@ -273,7 +270,7 @@ tasks {
 
 stonecutter { // https://stonecutter.kikugie.dev/wiki/config/params
     constants {
-        match(loader, "fabric", "neo", "forge")
+        match(loader, "fabric", "neo")
     }
 
     targets {
@@ -395,7 +392,7 @@ publishMods {
         "beta" in v -> ReleaseType.BETA
         else -> ReleaseType.STABLE
     }
-    modLoaders = propList("loaders") // note: vers-specific for forge/neo version cutoffs
+    modLoaders = propList("loaders") // note: vers-specific for neo version cutoffs
     dryRun = !publish /*findProperty("dryRun")?.toString()?.toBoolean() ?: false*/// todo: can i just specify dryRun as false thru the command line?
 
     /**

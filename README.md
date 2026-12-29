@@ -40,7 +40,8 @@ Many of these features were adopted or inspired from the following existing mods
   - No. If Minecraft's codebase allows for it, I'll consider making a release that would support a wide range of versions, but if it's too difficult then I 
     won't bother as almost nobody plays those versions anymore.
 - Will you make this for Forge or NeoForge?
-  - Yes to NeoForge, but I need to cross some more important things off the agenda first. Maybe to Forge, but it's unlikely given 1.20.1 is already 3 years old.
+  - **Yes**, NeoForge support is coming, but I need to implement a few more things first.
+  - Legacy Forge is likely a **no** for now, as virtually all popular versions are available on Neo, and a third loader to support is overly difficult
 - I found a bug/issue, what do I do?
   - First, make sure you're on the latest version of Chat Patches for your Minecraft version. If it doesn't go away, you can click on the Issues tab on this 
     page, and if it hasn't been reported yet, you can create a new report! **FILL OUT THE ENTIRE REPORT.**
