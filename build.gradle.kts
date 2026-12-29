@@ -341,16 +341,12 @@ stonecutter { // https://stonecutter.kikugie.dev/wiki/config/params
         val v261 = current.parsed >= "26.1"
         str(v261, "net.minecraft.client.GuiMessage", "net.minecraft.client.multiplayer.chat.GuiMessage") // also conveniently covers GuiMessageTag!
         str(v261, "GuiGraphics", "GuiGraphicsExtractor")
+        str(v261, "render(", "extractRenderState(") // targets plain render(..) calls
         str(v261, "\"render\"", "\"extractRenderState\"", "extract_render_state_target", true) // plain render(..) injectors
-        // targets plain render(..) calls
-        regex(v261) {
-            // the trailing lookahead doesn't consume the parenthesis, thereby preventing the need for another combined replacement to work with condense_extract_args
-            replace(Regex("render(?=\\()"), "extractRenderState",
-                Regex("extractRenderState(?=\\()"), "render")
-        }
         // targets render<component>(..) calls
         regex(v261) {
-            // the trailing lookahead doesn't consume the parenthesis, thereby preventing the need for another combined replacement to work with condense_extract_args
+            // the trailing lookahead doesn't consume the parenthesis, allowing `condense_extract_args` to work
+            // (only string + string replacements can be fully composed together, as intuitively expected)
             replace(Regex("render((?!RenderState)\\w+)(?=\\()"), "extract$1",
                 Regex("extract((?!RenderState)\\w+)(?=\\()"), "render$1")
         }
@@ -368,12 +364,11 @@ stonecutter { // https://stonecutter.kikugie.dev/wiki/config/params
         str(v264, ".visit(", ".visitUnbounded(")
         str(v264, "GuiGraphicsExtractor graphics, int mX, int mY, float delta", "GuiGraphicsExtractor graphics", "condense_extract_params")
         str(v264, "(graphics, mX, mY, delta)", "(graphics)", "condense_extract_args")
-
-        // needed to fix unavoidable version conflict-overlaps + Stonecutter's string replacement engine
+        // needed to fix unavoidable version conflict-overlaps
         str(!v261, "GuiGraphicsExtractor graphics, int mX, int mY, float delta", "GuiGraphics graphics, int mX, int mY, float delta",
             "combined_gge_extract_params")
-        // (takeaway from this hell: overlaps silently cancel competing replacements (but identical matches work fine); not consuming overlapping characters
-        // via regex lookahead/behinds can sometimes fix both issues!)
+        // (takeaway from this hell: overlaps silently cancel competing replacements (but identical matches work fine);
+        // not consuming overlapping characters via regex lookahead/behinds can sometimes fix both issues!)
 
         str(v264, "text.toFlatList()", "VersionUtil.toFlatList(text)")
     }

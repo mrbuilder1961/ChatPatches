@@ -32,7 +32,7 @@ dependencyResolutionManagement {
 
     val ftVersion = providers.gradleProperty("plugin.fletching-table-catalog").get()
     versionCatalogs {
-        create("ft") { from("dev.kikugie.fletching-table:fletching-table.catalog:$ftVersion-SNAPSHOT") }
+        create("ft") { from("dev.kikugie.fletching-table:fletching-table.catalog:$ftVersion") }
     }
 }
 
