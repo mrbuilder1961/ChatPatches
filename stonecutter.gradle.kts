@@ -49,9 +49,9 @@ fun registerLoaderBuildTask(loader: String) {
 }
 
 registerLoaderBuildTask("fabric")
-//registerLoaderBuildTask("neo")
+//registerLoaderBuildTask("neoforge")
 
 tasks.register("collectAll") {
     group = "build"
-    dependsOn("collectFabric"/*, "collectNeo" */)
+    dependsOn("collectFabric"/*, "collectNeoForge" */)
 }

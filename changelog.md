@@ -2,6 +2,8 @@
 
 ## Chat Patches `8.1.0` for Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1-4.1 on Fabric, Quilt
 - Fixed the chat log silently refusing to write to disk when entirely full
+- **NOTE: I've decided that legacy Forge support is currently too overbearing to implement, especially considering NeoForge's current prevalence and widespread 
+  support.** NeoForge on the other hand, is still **very much planned and in-development**!
 - LOTS of under-the-hood dev changes, as always (this time there's some really nice stuff tho :D)
 
 ## Chat Patches `8.0.1` for Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1-4 on Fabric, Quilt
@@ -103,7 +105,7 @@
 	- Note: historically the duplicate counter suffers from bad edge-cases, so if yours doesn't work with specific messages please report them under #258
 - Fixed the config not writing default values to disk
 - Optimized the dynamic shift calculator - it no longer runs every render tick!
-- Once I get started on the compatibility with Neoforge (which should be soon!) I'll bump these releases to beta
+- Once I get started on the compatibility with NeoForge (which should be soon!) I'll bump these releases to beta
 - Also, subtle heads up that some versions that have long been old will lose long-term support soon. I'll post about this in that first release w/o those 
   versions and on the Discord, so make sure to join for more info and to make your voice heard!
 - Fixed the boundary line not condensing when there are multiple back-to-back

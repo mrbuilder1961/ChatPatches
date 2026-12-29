@@ -51,7 +51,7 @@ stonecutter {
         //   1.20   1.20.1      1.20.2  1.20.3
 
         val loaders = providers.gradleProperty("loaders").get()
-        val loadList = loaders.replace("neoforge", "neo").split(",")
+        val loadList = loaders.split(",")
         val targets = providers.gradleProperty("targets").get().split(',').map(String::trim)
         targets.forEach {
             v: String ->

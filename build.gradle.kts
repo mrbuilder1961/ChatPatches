@@ -22,7 +22,7 @@ val v = m("version")
 val minecraft = stonecutter.current.version
 val loader = when {
     modstitch.isLoom -> "fabric"
-    modstitch.isModDevGradle -> "neoforge" // todo: un-shorten `neo` everywhere, since lexforge is not applicable anymore
+    modstitch.isModDevGradle -> "neoforge"
     else -> error("Invalid Modstitch loader ${modstitch.platform}")
 }
 val currentIsActive = minecraft == stonecutter.active?.version
@@ -270,7 +270,7 @@ tasks {
 
 stonecutter { // https://stonecutter.kikugie.dev/wiki/config/params
     constants {
-        match(loader, "fabric", "neo")
+        match(loader, "fabric", "neoforge")
     }
 
     targets {
@@ -392,7 +392,7 @@ publishMods {
         "beta" in v -> ReleaseType.BETA
         else -> ReleaseType.STABLE
     }
-    modLoaders = propList("loaders") // note: vers-specific for neo version cutoffs
+    modLoaders = propList("loaders") // note: vers-specific for neoforge version cutoffs
     dryRun = !publish /*findProperty("dryRun")?.toString()?.toBoolean() ?: false*/// todo: can i just specify dryRun as false thru the command line?
 
     /**
