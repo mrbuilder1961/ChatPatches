@@ -2,6 +2,8 @@ package obro1961.chatpatches.mixin.gui;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectList;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
@@ -11,16 +13,20 @@ import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.multiplayer.chat.GuiMessageTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MessageSignature;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
 import obro1961.chatpatches.ChatLog;
 import obro1961.chatpatches.accessor.ChatComponentAccess;
 import obro1961.chatpatches.config.Config;
 import obro1961.chatpatches.util.ChatUtil;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static obro1961.chatpatches.ChatPatches.config;
@@ -31,8 +37,12 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 //? if <=1.20.4 {
 //import com.llamalad7.mixinextras.sugar.Local;
 //?}
+//? if <=1.21.11 {
+/*import net.minecraft.client.gui.components.ComponentRenderUtils;*/
+//?}
 //? if >=26.1 {
 import net.minecraft.client.multiplayer.chat.GuiMessageSource;
+import java.util.function.Predicate;
 //?}
 //? if >=1.21.11 {
 import obro1961.chatpatches.util.VersionUtil;
@@ -55,11 +65,20 @@ public abstract class ChatComponentMixin implements ChatComponentAccess {
             + /*? if <=1.20.4 {*//*"I" +*//*?} elif >=26.1 {*/"Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;" +/*?}*/ "Lnet/minecraft/client/" + /*? if >=26.1 {*/"multiplayer/chat/" +/*?}*/ "GuiMessageTag;"
             + /*? if <=1.20.4 {*//*"Z" +*//*?}*/ ")V";
 
+    @Unique private static final int INITIAL_WRAP_SYNC_THRESHOLD = 256;
+    @Unique private static final long INCREMENTAL_WRAP_BUDGET_NS = 4_000_000L;
+
+    @Unique private @Nullable ObjectList<GuiMessage> pendingTrimmedMessages;
+    @Unique private int pendingTrimIndex;
+    @Unique private int pendingTrimWidth;
+
     @Shadow @Final public List<GuiMessage> allMessages;
     @Shadow @Final public List<GuiMessage.Line> trimmedMessages;
+    @Shadow public int chatScrollbarPos;
 
     @Shadow @Final /*? if != 1.21.11 {*/private/*?}*/ Minecraft minecraft;
     @Shadow @Final private List<?> messageDeletionQueue;
+    /*? if >=26.1 {*/@Shadow private Predicate<GuiMessage> visibleMessageFilter;/*?}*/
 
 	//? if <1.21.11 {
     /*@Shadow protected abstract double screenToChatX(double x);
@@ -68,6 +87,9 @@ public abstract class ChatComponentMixin implements ChatComponentAccess {
     //?}
 
     @Shadow public abstract boolean isChatFocused();
+    @Shadow public abstract int getWidth();
+    @Shadow public abstract double getScale();
+    @Shadow public abstract int getLinesPerPage();
 
 
     // ChatComponentAccess methods used outside this mixin
@@ -117,6 +139,179 @@ public abstract class ChatComponentMixin implements ChatComponentAccess {
     }
 
 
+    @Intrinsic
+    public void restoreMessages(List<GuiMessage> newestFirstMessages, boolean incremental) {
+        clearPendingTrimmedMessages();
+        int maxMessages = Math.max(1, config.chatMaxMessages);
+        int count = Math.min(newestFirstMessages.size(), maxMessages);
+
+        this.allMessages.clear();
+        if(this.allMessages instanceof ArrayList<?> list) {
+            list.ensureCapacity(count);
+        }
+        for(int i = 0; i < count; i++) {
+            this.allMessages.add(newestFirstMessages.get(i));
+        }
+
+        rebuildTrimmedMessages(this.allMessages, incremental);
+    }
+
+    @Intrinsic
+    public boolean removePendingTrimmedMessage(GuiMessage message) {
+        if(this.pendingTrimmedMessages == null) {
+            return false;
+        }
+        for(int i = this.pendingTrimIndex; i < this.pendingTrimmedMessages.size(); i++) {
+            if(this.pendingTrimmedMessages.get(i) == message) {
+                this.pendingTrimmedMessages.remove(i);
+                if(this.pendingTrimIndex >= this.pendingTrimmedMessages.size()) {
+                    clearPendingTrimmedMessages();
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Intrinsic
+    public void flushPendingTrimmedMessages() {
+        processPendingTrimmedMessages(Integer.MAX_VALUE, Integer.MAX_VALUE, Long.MAX_VALUE);
+    }
+
+    @Unique
+    private void clearPendingTrimmedMessages() {
+        this.pendingTrimmedMessages = null;
+        this.pendingTrimIndex = 0;
+    }
+
+    @Unique
+    private int getEffectiveChatWidth() {
+        return Mth.floor((double) this.getWidth() / this.getScale());
+    }
+
+    @Unique
+    private boolean appendTrimmedMessage(GuiMessage message, int maxWidth, int maxLines) {
+        //? if >=26.1 {
+        if(!this.visibleMessageFilter.test(message)) {
+            return this.trimmedMessages.size() < maxLines;
+        }
+        List<FormattedCharSequence> lines = message.splitLines(this.minecraft.font, maxWidth);
+        //?} else {
+        /*int width = maxWidth;
+        GuiMessageTag tag = message.tag();
+        if(tag != null && tag.icon() != null) {
+            width -= tag.icon().width + 4 + 2;
+        }
+        List<FormattedCharSequence> lines = ComponentRenderUtils.wrapComponents(message.content(), width, this.minecraft.font);
+        *///?}
+
+        // Append in reverse line order so trimmedMessages stays newest-first in O(1) per line (no ArrayList.add(0, ...) shifts)
+        for(int j = lines.size() - 1; j >= 0 && this.trimmedMessages.size() < maxLines; j--) {
+            boolean endOfEntry = (j == lines.size() - 1);
+            this.trimmedMessages.add(new GuiMessage.Line(
+                /*? if >=26.1 {*/message/*?} else {*//*message.addedTime()*//*?}*/,
+                lines.get(j),
+                /*? if <=1.21.11 {*//*tag,*//*?}*/
+                endOfEntry
+            ));
+        }
+
+        return this.trimmedMessages.size() < maxLines;
+    }
+
+    @Unique
+    private void rebuildTrimmedMessages(List<GuiMessage> sourceNewestFirst, boolean incremental) {
+        clearPendingTrimmedMessages();
+        this.trimmedMessages.clear();
+        if(sourceNewestFirst.isEmpty()) {
+            return;
+        }
+
+        int maxLines = Math.max(1, config.chatMaxMessages);
+        if(this.trimmedMessages instanceof ArrayList<?> list) {
+            list.ensureCapacity(Math.min(sourceNewestFirst.size(), maxLines));
+        }
+
+        int width = getEffectiveChatWidth();
+        if(!incremental) {
+            for(int i = 0; i < sourceNewestFirst.size() && this.trimmedMessages.size() < maxLines; i++) {
+                appendTrimmedMessage(sourceNewestFirst.get(i), width, maxLines);
+            }
+            return;
+        }
+
+        // Snapshot sourceNewestFirst because callers like ChatScreenMixin temporarily mutate allMessages around rescaleChat()
+        this.pendingTrimmedMessages = new ObjectArrayList<>(sourceNewestFirst);
+        this.pendingTrimIndex = 0;
+        this.pendingTrimWidth = width;
+
+        int linesPerPage = Math.max(1, this.getLinesPerPage());
+        int minMessages = Math.max(64, config.compactChat ? Math.max(Math.abs(config.compactDistance), linesPerPage) + 16 : 64);
+        int targetLines = Math.max(linesPerPage * 3, 64);
+        processPendingTrimmedMessages(minMessages, targetLines, INCREMENTAL_WRAP_BUDGET_NS);
+    }
+
+    @Unique
+    private void processPendingTrimmedMessages(int minMessages, int targetLineCount, long budgetNs) {
+        if(this.pendingTrimmedMessages == null) {
+            return;
+        }
+
+        int maxLines = Math.max(1, config.chatMaxMessages);
+        if(this.trimmedMessages.size() >= maxLines) {
+            clearPendingTrimmedMessages();
+            return;
+        }
+
+        int width = this.pendingTrimWidth;
+        long deadline = (budgetNs == Long.MAX_VALUE) ? Long.MAX_VALUE : System.nanoTime() + budgetNs;
+        int processed = 0;
+        int total = this.pendingTrimmedMessages.size();
+
+        while(this.pendingTrimIndex < total && this.trimmedMessages.size() < maxLines) {
+            GuiMessage msg = this.pendingTrimmedMessages.get(this.pendingTrimIndex++);
+            if(!appendTrimmedMessage(msg, width, maxLines)) {
+                break;
+            }
+            processed++;
+            if(processed >= minMessages && this.trimmedMessages.size() >= targetLineCount && System.nanoTime() >= deadline) {
+                break;
+            }
+        }
+
+        if(this.pendingTrimIndex >= total || this.trimmedMessages.size() >= maxLines) {
+            clearPendingTrimmedMessages();
+        }
+    }
+
+    @Inject(
+        method = /*? if >=1.20.5 {*/"refreshTrimmedMessages"/*?} else {*//*"refreshTrimmedMessage"*//*?}*/,
+        at = @At("HEAD"),
+        cancellable = true
+    )
+    private void refreshTrimmedMessagesFast(CallbackInfo ci) {
+        rebuildTrimmedMessages(this.allMessages, this.allMessages.size() > INITIAL_WRAP_SYNC_THRESHOLD);
+        ci.cancel();
+    }
+
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void tickPendingTrimmedMessages(CallbackInfo ci) {
+        if(this.pendingTrimmedMessages != null) {
+            processPendingTrimmedMessages(1, 0, INCREMENTAL_WRAP_BUDGET_NS);
+        }
+    }
+
+    @Inject(method = "scrollChat", at = @At("HEAD"))
+    private void ensureScrolledTrimmedMessages(int posInc, CallbackInfo ci) {
+        if(posInc > 0 && this.pendingTrimmedMessages != null) {
+            int targetLines = this.chatScrollbarPos + posInc + this.getLinesPerPage() + 64;
+            if(this.trimmedMessages.size() < targetLines) {
+                processPendingTrimmedMessages(0, targetLines, 0L);
+            }
+        }
+    }
+
+
     /**
      * Clears the entire chat of all messages and history.
      * Vanilla triggers this method when leaving a world or disconnecting
@@ -130,6 +325,9 @@ public abstract class ChatComponentMixin implements ChatComponentAccess {
      */
     @Inject(method = "clearMessages", at = @At("HEAD"), cancellable = true)
     private void clear(boolean history, CallbackInfo ci) {
+        if(config.vanillaClearing || !history) {
+            clearPendingTrimmedMessages();
+        }
         if(!config.vanillaClearing) {
             // Clear message using F3+D
             if(!history) {

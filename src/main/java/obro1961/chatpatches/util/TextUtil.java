@@ -69,17 +69,21 @@ public class TextUtil {
 		@Override
 		public <T> DataResult<T> encode(Component input, DynamicOps<T> ops, T prefix) {
 			safeCodec.set(false);
-			var result = ComponentSerialization.CODEC.encode(input, ops, prefix);
-			safeCodec.set(true);
-			return result;
+			try {
+				return ComponentSerialization.CODEC.encode(input, ops, prefix);
+			} finally {
+				safeCodec.set(true);
+			}
 		}
 
 		@Override
 		public <T> DataResult<Pair<Component, T>> decode(DynamicOps<T> ops, T input) {
 			safeCodec.set(false);
-			var result = ComponentSerialization.CODEC.decode(ops, input);
-			safeCodec.set(true);
-			return result;
+			try {
+				return ComponentSerialization.CODEC.decode(ops, input);
+			} finally {
+				safeCodec.set(true);
+			}
 		}
 
 		@Override
@@ -217,8 +221,15 @@ public class TextUtil {
 	 * an entire library just for this one feature seems excessive.
 	 */
 	public static MutableComponent text(String unformatted) {
-		String s = NO_BACKSLASH_AMPERSAND_REGEX.reset(unformatted).replaceAll("§$1");
-		s = AMPERSAND_REGEX.reset(s).replaceAll("&$2");
+		if(unformatted.indexOf('&') == -1) {
+			return Component.literal(unformatted);
+		}
+
+		// Use pattern().matcher(...) rather than mutating the shared static Matcher instances so background threads stay safe
+		String s = NO_BACKSLASH_AMPERSAND_REGEX.pattern().matcher(unformatted).replaceAll("§$1");
+		if(s.indexOf('&') != -1) {
+			s = AMPERSAND_REGEX.pattern().matcher(s).replaceAll("&$2");
+		}
 
 		return Component.literal(s);
 	}

@@ -2,9 +2,11 @@ package obro1961.chatpatches.util;
 
 import com.mojang.authlib.GameProfile;
 import it.unimi.dsi.fastutil.Pair;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import it.unimi.dsi.fastutil.objects.ObjectObjectImmutablePair;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -17,15 +19,16 @@ import net.minecraft.util.Util;
 import obro1961.chatpatches.Boundary;
 import obro1961.chatpatches.ChatLog;
 import obro1961.chatpatches.ChatPatches;
+import obro1961.chatpatches.accessor.ChatComponentAccess;
 import obro1961.chatpatches.config.Config;
 import obro1961.chatpatches.mixin.gui.ChatComponentMixin;
 import obro1961.chatpatches.mixin.listener.ChatListenerMixin;
-import org.apache.logging.log4j.core.util.Integers;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -257,6 +260,13 @@ public class ChatUtil {
 		int v = message2Visible(messageIndex); // returns the EoE visible message corresponding to messageIndex
 
 		if(v < 0 || v >= visibles.size()) {
+			if(((ChatComponentAccess) chat).removePendingTrimmedMessage(deleted)) {
+				if(playBurnSound) {
+					mc().getSoundManager().playDelayed(SimpleSoundInstance.forAmbientAddition(SoundEvents.LAVA_EXTINGUISH), 5);
+				}
+				return ObjectObjectImmutablePair.of(deleted, deletedVisibles);
+			}
+
 			// should never happen because all messages should have a visible - this method is only called thru the helper of the same name
 			logReportMsg(new IndexOutOfBoundsException(messageIndex));
 			return NIL_MESSAGE_PAIR;
@@ -635,6 +645,255 @@ public class ChatUtil {
 	 *     (<a href="https://github.com/mrbuilder1961/ChatPatches/issues/199">#199</a>)</li>
 	 * </ol>
 	 */
+	/**
+	 * Parses the numeric duplicate counter from a dupe-counter sibling string
+	 * without compiling a regex per call. Matches the legacy
+	 * {@code Integers.parseInt(str.replaceAll("(§\\d)|\\D", ""), 1)} semantics.
+	 */
+	public static int parseDupeCount(String dupeText) {
+		int len = dupeText.length();
+		if(len == 0) {
+			return 1;
+		}
+
+		long value = 0;
+		boolean hasDigit = false;
+		for(int i = 0; i < len; i++) {
+			char c = dupeText.charAt(i);
+			if(c == '§' && i + 1 < len) {
+				char next = dupeText.charAt(i + 1);
+				if(next >= '0' && next <= '9') {
+					i++; // skip §<digit> formatting code
+					continue;
+				}
+			}
+			if(c >= '0' && c <= '9') {
+				hasDigit = true;
+				value = value * 10 + (c - '0');
+				if(value > Integer.MAX_VALUE) {
+					return 1;
+				}
+			}
+		}
+
+		return hasDigit ? (int) value : 1;
+	}
+
+	private static int resolveAttemptDistance(boolean compactChat, int compactDistance, int linesPerPage) {
+		if(!compactChat) {
+			return 1;
+		}
+		int distance = Math.abs(compactDistance);
+		return distance == 0 ? Math.max(0, linesPerPage) : distance;
+	}
+
+	private static Component withDupeCounter(Component incoming, int count) {
+		ObjectList<Component> siblings = new ObjectArrayList<>(incoming.getSiblings()); // prevents UOEs on 1.20.3+ (#199)
+		Component counter = config.makeDupeCounter(count);
+		if(siblings.size() > DUPE_INDEX) {
+			siblings.set(DUPE_INDEX, counter);
+		} else {
+			siblings.add(counter);
+		}
+		return TextUtil.newSiblings(incoming, siblings);
+	}
+
+	/**
+	 * Condenses duplicates across an oldest-first restored message sequence in
+	 * {@code O(N)} time (with bounded tail window {@code <= attemptDistance}),
+	 * safe to execute off the render thread before handoff to {@link ChatComponent}.
+	 *
+	 * @return The surviving messages in oldest-first order, capped to {@code maxMessages}.
+	 */
+	public static ObjectList<Component> condenseRestoredMessages(List<Component> restoredOldestFirst, int maxMessages, int linesPerPage) {
+		int cap = Math.max(1, maxMessages);
+		int size = restoredOldestFirst.size();
+		if(size == 0) {
+			return new ObjectArrayList<>(0);
+		}
+
+		boolean counterEnabled = config.counter;
+		int maxDist = counterEnabled ? resolveAttemptDistance(config.compactChat, config.compactDistance, linesPerPage) : 0;
+		if(!counterEnabled || maxDist <= 0) {
+			int start = Math.max(0, size - cap);
+			ObjectArrayList<Component> sliced = new ObjectArrayList<>(size - start);
+			for(int i = start; i < size; i++) {
+				sliced.add(restoredOldestFirst.get(i));
+			}
+			return sliced;
+		}
+
+		boolean checkStyle = config.counterCheckStyle;
+		Set<String> dividers = config.counterDividerList.isEmpty() ? Set.of() : new ObjectOpenHashSet<>(config.counterDividerList);
+
+		int initialCapacity = Math.min(size, cap);
+		ObjectArrayList<Component> condensed = new ObjectArrayList<>(initialCapacity);
+		ObjectArrayList<String> contentStrings = new ObjectArrayList<>(initialCapacity);
+		ObjectArrayList<Component> contentParts = checkStyle ? new ObjectArrayList<>(initialCapacity) : null;
+		IntArrayList dupeCounts = new IntArrayList(initialCapacity);
+		int liveStart = 0;
+
+		for(int m = 0; m < size; m++) {
+			Component incoming = restoredOldestFirst.get(m);
+			Component incomingContent = getPart(incoming, MESSAGE_INDEX);
+			String incomingStr = incomingContent.getString();
+
+			int count = 1;
+			int liveCount = condensed.size() - liveStart;
+			if(liveCount > 0 && !dividers.contains(incomingStr)) {
+				int checkCount = Math.min(maxDist, liveCount);
+				int minIdx = condensed.size() - checkCount;
+
+				for(int idx = condensed.size() - 1; idx >= minIdx; idx--) {
+					String msgStr = contentStrings.get(idx);
+					if(incomingStr.length() != msgStr.length() || !incomingStr.equalsIgnoreCase(msgStr)) {
+						continue;
+					}
+					if(checkStyle && !TextUtil.virtuallyEqual(incomingContent, contentParts.get(idx))) {
+						continue;
+					}
+
+					int prevCount = dupeCounts.getInt(idx);
+					if(prevCount < 0) {
+						prevCount = parseDupeCount(getPart(condensed.get(idx), DUPE_INDEX).getString());
+					}
+					count += prevCount;
+
+					condensed.remove(idx);
+					contentStrings.remove(idx);
+					if(checkStyle) {
+						contentParts.remove(idx);
+					}
+					dupeCounts.removeInt(idx);
+				}
+			}
+
+			Component result = count > 1 ? withDupeCounter(incoming, count) : incoming;
+			condensed.add(result);
+			contentStrings.add(incomingStr);
+			if(checkStyle) {
+				contentParts.add(incomingContent);
+			}
+			dupeCounts.add(count > 1 ? count : -1);
+
+			if(condensed.size() - liveStart > cap) {
+				liveStart++;
+			}
+		}
+
+		if(liveStart == 0) {
+			return condensed;
+		}
+		return new ObjectArrayList<>(condensed.subList(liveStart, condensed.size()));
+	}
+
+	/**
+	 * Condenses restored messages on top of pre-existing {@link ChatComponent#allMessages}
+	 * entries (e.g. during a forced reload mid-session), preserving existing {@link GuiMessage}
+	 * instances that survive unchanged and returning the final list in newest-first order.
+	 */
+	public static ObjectList<GuiMessage> condenseWithExisting(
+		List<GuiMessage> existingNewestFirst,
+		List<Component> restoredOldestFirst,
+		int maxMessages,
+		int linesPerPage,
+		Function<Component, GuiMessage> restoredFactory
+	) {
+		int cap = Math.max(1, maxMessages);
+		int existingSize = existingNewestFirst.size();
+		int restoredSize = restoredOldestFirst.size();
+
+		boolean counterEnabled = config.counter;
+		int maxDist = counterEnabled ? resolveAttemptDistance(config.compactChat, config.compactDistance, linesPerPage) : 0;
+		boolean checkStyle = config.counterCheckStyle;
+		Set<String> dividers = (!counterEnabled || config.counterDividerList.isEmpty())
+			? Set.of()
+			: new ObjectOpenHashSet<>(config.counterDividerList);
+
+		int totalCap = Math.min(existingSize + restoredSize, cap);
+		ObjectArrayList<GuiMessage> condensed = new ObjectArrayList<>(totalCap);
+		ObjectArrayList<String> contentStrings = counterEnabled && maxDist > 0 ? new ObjectArrayList<>(totalCap) : null;
+		ObjectArrayList<Component> contentParts = counterEnabled && maxDist > 0 && checkStyle ? new ObjectArrayList<>(totalCap) : null;
+		IntArrayList dupeCounts = counterEnabled && maxDist > 0 ? new IntArrayList(totalCap) : null;
+		int liveStart = 0;
+
+		// Seed oldest-first from existingNewestFirst without re-condensing existing entries against each other
+		int existingStart = Math.max(0, existingSize - cap);
+		for(int i = existingSize - 1; i >= existingStart; i--) {
+			GuiMessage gm = existingNewestFirst.get(i);
+			condensed.add(gm);
+			if(contentStrings != null) {
+				Component contentPart = getPart(gm.content(), MESSAGE_INDEX);
+				contentStrings.add(contentPart.getString());
+				if(contentParts != null) {
+					contentParts.add(contentPart);
+				}
+				dupeCounts.add(-1);
+			}
+		}
+
+		for(int m = 0; m < restoredSize; m++) {
+			Component incoming = restoredOldestFirst.get(m);
+			int count = 1;
+			String incomingStr = null;
+			Component incomingContent = null;
+
+			if(contentStrings != null) {
+				incomingContent = getPart(incoming, MESSAGE_INDEX);
+				incomingStr = incomingContent.getString();
+				int liveCount = condensed.size() - liveStart;
+				if(liveCount > 0 && !dividers.contains(incomingStr)) {
+					int checkCount = Math.min(maxDist, liveCount);
+					int minIdx = condensed.size() - checkCount;
+
+					for(int idx = condensed.size() - 1; idx >= minIdx; idx--) {
+						String msgStr = contentStrings.get(idx);
+						if(incomingStr.length() != msgStr.length() || !incomingStr.equalsIgnoreCase(msgStr)) {
+							continue;
+						}
+						if(contentParts != null && !TextUtil.virtuallyEqual(incomingContent, contentParts.get(idx))) {
+							continue;
+						}
+
+						int prevCount = dupeCounts.getInt(idx);
+						if(prevCount < 0) {
+							prevCount = parseDupeCount(getPart(condensed.get(idx).content(), DUPE_INDEX).getString());
+						}
+						count += prevCount;
+
+						condensed.remove(idx);
+						contentStrings.remove(idx);
+						if(contentParts != null) {
+							contentParts.remove(idx);
+						}
+						dupeCounts.removeInt(idx);
+					}
+				}
+			}
+
+			Component result = count > 1 ? withDupeCounter(incoming, count) : incoming;
+			condensed.add(restoredFactory.apply(result));
+			if(contentStrings != null) {
+				contentStrings.add(incomingStr);
+				if(contentParts != null) {
+					contentParts.add(incomingContent);
+				}
+				dupeCounts.add(count > 1 ? count : -1);
+			}
+
+			if(condensed.size() - liveStart > cap) {
+				liveStart++;
+			}
+		}
+
+		int survivingCount = condensed.size() - liveStart;
+		ObjectArrayList<GuiMessage> newestFirst = new ObjectArrayList<>(survivingCount);
+		for(int i = condensed.size() - 1; i >= liveStart; i--) {
+			newestFirst.add(condensed.get(i));
+		}
+		return newestFirst;
+	}
+
 	private static Component tryCondenseDupes(Component incoming) {
 		// todo: make this method save to the chat log too (so no redundant messages)!
 		ChatComponent chat = mc().gui.hud.getChat();
@@ -652,45 +911,44 @@ public class ChatUtil {
 			return incoming;
 		}
 
-		ObjectList<Component> siblings = new ObjectArrayList<>( incoming.getSiblings() ); // prevents UOEs on 1.20.3+ (#199)
-		int attemptDistance =
-			switch(config.compactChat ? Math.abs(config.compactDistance) : 1) {
-				case 0 -> chat.getLinesPerPage();
-				case 1 -> 1; // only check more messages if compact chat is enabled
-				default -> Math.min(config.compactDistance, messages.size()); // max checked = # of messages in chat, else config option
-			};
+		Component incomingContent = getPart(incoming, MESSAGE_INDEX);
+		String incomingStr = incomingContent.getString();
+		if(config.counterDividerList.contains(incomingStr)) {
+			// idea: if we want to make an option to not consider the playername, all we'd have to do is compare getMsgPart(incoming, MSG_CONTENT_INDEX).getString() instead!
+			// if the incoming message is a divider, then leave it alone
+			return incoming;
+		}
+
+		int attemptDistance = Math.min(resolveAttemptDistance(config.compactChat, config.compactDistance, chat.getLinesPerPage()), messages.size());
 
 		// iterate through the last `attemptDistance` messages to find and condense (remove) any duplicates
 		int count = 1;
 		for(int i = 0; i < attemptDistance && i < messages.size(); i++) {
 			Component msg = messages.get(i).content();
 			Component msgContent = getPart(msg, MESSAGE_INDEX);
-			Component incomingContent = getPart(incoming, MESSAGE_INDEX);
+			String msgStr = msgContent.getString();
 
-			if(config.counterDividerList.contains(incomingContent.getString())) {
-				// idea: if we want to make an option to not consider the playername, all we'd have to do is compare getMsgPart(incoming, MSG_CONTENT_INDEX).getString() instead!
-				// if the incoming message is a divider, then leave it alone
-				continue;
-			/*} else if(Boundary.isBoundaryLine(incomingContent)) {
+			/*if(Boundary.isBoundaryLine(incomingContent)) {
 				// idea: should help per world history!
 				// if the incoming message is a boundary line, don't condense it (#194)
 				continue;
-			*/
-			} else if( !incomingContent.getString().equalsIgnoreCase(msgContent.getString()) ) {
+			} else*/
+			if(incomingStr.length() != msgStr.length() || !incomingStr.equalsIgnoreCase(msgStr)) {
 				// if the incoming message is different from the iterated message, don't try to condense it
 				continue;
-			} else if( config.counterCheckStyle && !TextUtil.virtuallyEqual(incomingContent, msgContent) ) {
+			} else if(config.counterCheckStyle && !TextUtil.virtuallyEqual(incomingContent, msgContent)) {
 				// if the incoming message has different metadata from the iterated message, skip it
 				continue;
 			}
 
-			// remove all number formatting codes and non-digits, then replace empty strings with 1 to prevent NumberFormatExceptions
-			// finally add it to the total dupe count
-			count += Integers.parseInt( getPart(msg, DUPE_INDEX).getString().replaceAll("(§\\d)|\\D", "") , 1);
+			// parse the iterated message's dupe counter (defaulting to 1) and add it to the total dupe count
+			count += parseDupeCount(getPart(msg, DUPE_INDEX).getString());
 
 			int v = config.compactChat ? message2Visible(i) : i; // ensure that `i` correctly maps to its EoE visible
-			do visibles.remove(v); // remove the visible message(s) of the message being condensed, starting with its own EoE
-			while(v < visibles.size() && !visibles.get(v).endOfEntry()); // continue removing them until the next message (EoE) is reached
+			if(v >= 0 && v < visibles.size()) {
+				do visibles.remove(v); // remove the visible message(s) of the message being condensed, starting with its own EoE
+				while(v < visibles.size() && !visibles.get(v).endOfEntry()); // continue removing them until the next message (EoE) is reached
+			}
 
 			// remove the message being condensed; done last to ensure #message2Visible(.) works correctly
 			messages.remove(i);
@@ -699,23 +957,16 @@ public class ChatUtil {
 			attemptDistance--; // but we also don't want to check messages we shouldn't be checking
 		}
 
-		// update the incoming message with the new dupe counter
+		// update the incoming message with the new dupe counter only when actually condensed
 		if(count > 1) {
-			if(siblings.size() > DUPE_INDEX) {
-				siblings.set(DUPE_INDEX, config.makeDupeCounter(count)); // this will throw errors if DUPE_INDEX doesn't exist!
-			} else {
-				// don't bother reporting this, restoring dumped logs and other edge cases will cause the same issue
-				// no use in creating more headaches when a perfectly valid solution exists right here
-				siblings.add(config.makeDupeCounter(count));
-			}
-
 			// prevents auto-scrolling (#268) - see Javadoc for more details
 			if(chat.isChatFocused() && chat.chatScrollbarPos > 0) {
 				chat.chatScrollbarPos--;
 			}
+			return withDupeCounter(incoming, count);
 		}
 
-		return TextUtil.newSiblings(incoming, siblings);
+		return incoming;
 	}
 
 
