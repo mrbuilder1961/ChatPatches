@@ -6,6 +6,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.DynamicOps;
 import it.unimi.dsi.fastutil.objects.ObjectArrayFIFOQueue;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
@@ -24,6 +25,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MessageSignature;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Util;
+import obro1961.chatpatches.accessor.ChatComponentAccess;
 import obro1961.chatpatches.config.Config;
 import obro1961.chatpatches.mixin.security.ClickEvent$ActionMixin;
 import obro1961.chatpatches.util.ChatUtil;
@@ -122,9 +124,23 @@ public class ChatLog {
     private static int ticksUntilSave = config.chatlogSaveInterval * SharedConstants.TICKS_PER_MINUTE;
 
     @SuppressWarnings("unchecked")
-	private static ObjectList<Component> messages = (ObjectList<Component>) EMPTY_LIST;
+	private static volatile ObjectList<Component> messages = (ObjectList<Component>) EMPTY_LIST;
     @SuppressWarnings("unchecked")
-    private static ObjectList<String> history = (ObjectList<String>) EMPTY_LIST;
+    private static volatile ObjectList<String> history = (ObjectList<String>) EMPTY_LIST;
+
+    private static ObjectList<Component> snapshotMessages() {
+        ObjectList<Component> current = messages;
+        synchronized(current) {
+            return new ObjectArrayList<>(current);
+        }
+    }
+
+    private static ObjectList<String> snapshotHistory() {
+        ObjectList<String> current = history;
+        synchronized(current) {
+            return new ObjectArrayList<>(current);
+        }
+    }
 
     /**
      * @return If {@code source} is null, returns a new synchronized object
@@ -279,6 +295,10 @@ public class ChatLog {
      * </ol>
      */
     public static void deserialize() {
+        deserializeInternal(null);
+    }
+
+    private static void deserializeInternal(@Nullable DynamicOps<JsonElement> preCapturedOps) {
         String rawJson = EMPTY_JSON;
 
         long start = System.currentTimeMillis();
@@ -313,7 +333,7 @@ public class ChatLog {
                 messages = newSyncedObjectList(null);
                 history = newSyncedObjectList(null);
             } else {
-				var ops = VersionUtil.backedJsonOps(); // on a separate line for clearer debugging
+				var ops = preCapturedOps != null ? preCapturedOps : VersionUtil.backedJsonOps(); // on a separate line for clearer debugging
                 var json = GsonHelper.parse(rawJson);
                 var deserializedPair =
                     CODEC.parse(ops, json)
@@ -450,24 +470,83 @@ public class ChatLog {
 	 * @see #load(boolean)
 	 */
     public static void restore() {
-        if(messageCount() > 0 || historyCount() > 0) {
-			/*? if >=1.21.9 {*/RenderSystem.assertOnRenderThread();/*?}*/
-			ChatComponent chat = mc().gui.hud.getChat();
-
-			history.forEach(chat::addRecentChat);
-			messages.forEach(msg -> chat.addMessage(msg, null, /*? if >=26.1 {*/GuiMessageSource.SYSTEM_CLIENT,/*?}*/ RESTORED_INDICATOR));
-		}
-
-		LOGGER.info("Restored {} messages and {} history messages!", messageCount(), historyCount());
+        restoreInternal(null, false);
 	}
 
-	private static void finishLoading(Throwable loadFailure) {
+	private static void restoreHistory(ChatComponent chat, ObjectList<String> historySnapshot, int maxMessages) {
+		if(historySnapshot.isEmpty()) {
+			return;
+		}
+
+		List<String> recent = chat.getRecentChat();
+		String last = recent.isEmpty() ? null : recent.get(recent.size() - 1);
+
+		for(int i = 0; i < historySnapshot.size(); i++) {
+			String entry = historySnapshot.get(i);
+			if(entry != null && !entry.equals(last)) {
+				/*? if >=1.20.2 {*/
+				while(recent.size() >= maxMessages && !recent.isEmpty()) {
+					recent.removeFirst();
+				}
+				/*?}*/
+				recent.add(entry);
+				last = entry;
+			}
+		}
+	}
+
+	private static GuiMessage createRestoredGuiMessage(int addedTime, Component content) {
+		return new GuiMessage(addedTime, content, null, /*? if >=26.1 {*/GuiMessageSource.SYSTEM_CLIENT,/*?}*/ RESTORED_INDICATOR);
+	}
+
+	private static void restoreInternal(@Nullable ObjectList<Component> preCondensed, boolean incremental) {
+		ObjectList<Component> messageSnapshot = snapshotMessages();
+		ObjectList<String> historySnapshot = snapshotHistory();
+
+        if(!messageSnapshot.isEmpty() || !historySnapshot.isEmpty()) {
+			/*? if >=1.21.9 {*/RenderSystem.assertOnRenderThread();/*?}*/
+			ChatComponent chat = mc().gui.hud.getChat();
+			int maxMessages = Math.max(1, config.chatMaxMessages);
+
+			restoreHistory(chat, historySnapshot, maxMessages);
+
+			if(!messageSnapshot.isEmpty()) {
+				int ticks = mc().gui./*? if >26.1.2 {*/hud./*?}*/getGuiTicks();
+				int restoredAddedTime = -(200 + ticks);
+				ObjectList<GuiMessage> newestFirst;
+
+				if(chat.allMessages.isEmpty()) {
+					ObjectList<Component> condensed = preCondensed != null
+						? preCondensed
+						: ChatUtil.condenseRestoredMessages(messageSnapshot, maxMessages, chat.getLinesPerPage());
+					newestFirst = new ObjectArrayList<>(condensed.size());
+					for(int i = condensed.size() - 1; i >= 0; i--) {
+						newestFirst.add(createRestoredGuiMessage(restoredAddedTime, condensed.get(i)));
+					}
+				} else {
+					newestFirst = ChatUtil.condenseWithExisting(
+						chat.allMessages,
+						messageSnapshot,
+						maxMessages,
+						chat.getLinesPerPage(),
+						content -> createRestoredGuiMessage(restoredAddedTime, content)
+					);
+				}
+
+				((ChatComponentAccess) chat).restoreMessages(newestFirst, incremental);
+			}
+		}
+
+		LOGGER.info("Restored {} messages and {} history messages!", messageSnapshot.size(), historySnapshot.size());
+	}
+
+	private static void finishLoading(@Nullable ObjectList<Component> preCondensed, @Nullable Throwable loadFailure) {
 		boolean hasSavedEntries = messageCount() > 0 || historyCount() > 0;
 
 		try {
 			if(loadFailure == null) {
 				restoreState = RestoreState.RESTORING;
-				restore();
+				restoreInternal(preCondensed, true);
 				hasSavedEntries = messageCount() > 0 || historyCount() > 0;
 			} else {
 				LOGGER.error("Chat log loading failed; queued messages will still be replayed:", loadFailure);
@@ -538,7 +617,7 @@ public class ChatLog {
 	 * that is already old enough to not render.
 	 */
 	public static void hideRecentMessages() {
-		if(messageCount() > 0 && historyCount() > 0) {
+		if(messageCount() > 0 || historyCount() > 0) {
 			int ticks = mc().gui./*? if >26.1.2 {*/hud./*?}*/getGuiTicks();
 			var visibles = mc().gui.hud.getChat().trimmedMessages;
 
@@ -586,11 +665,27 @@ public class ChatLog {
 			}
 
 			restoreState = RestoreState.LOADING;
+			int maxMessages = Math.max(1, config.chatMaxMessages);
+			int linesPerPage = mc().gui != null ? mc().gui.hud.getChat().getLinesPerPage() : 20;
+			DynamicOps<JsonElement> capturedOps = null;
 			try {
-				CompletableFuture.runAsync(ChatLog::deserialize, Util.ioPool())
-					.whenCompleteAsync((unused, error) -> finishLoading(error), mc());
+				capturedOps = VersionUtil.backedJsonOps();
+			} catch(RuntimeException ignored) {
+				// Let deserializeInternal handle missing ClientLevel with its standard error/backup path
+			}
+			final DynamicOps<JsonElement> opsForLoad = capturedOps;
+
+			try {
+				CompletableFuture.supplyAsync(() -> {
+					deserializeInternal(opsForLoad);
+					ObjectList<Component> rawMessages = snapshotMessages();
+					return rawMessages.isEmpty()
+						? new ObjectArrayList<Component>(0)
+						: ChatUtil.condenseRestoredMessages(rawMessages, maxMessages, linesPerPage);
+				}, Util.ioPool())
+					.whenCompleteAsync((condensed, error) -> finishLoading(condensed, error), mc());
 			} catch(RuntimeException e) {
-				finishLoading(e);
+				finishLoading(null, e);
 			}
         }
     }
