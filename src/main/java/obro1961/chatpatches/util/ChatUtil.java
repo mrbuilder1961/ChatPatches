@@ -642,13 +642,12 @@ public class ChatUtil {
 		List<GuiMessage.Line> visibles = chat.trimmedMessages;
 
 		if(!config.counter || messages.isEmpty() || visibles.isEmpty()) {
-			// see #323
-			if(visibles.isEmpty()) {
+			/*if(visibles.isEmpty()) { // see #323
 				// warning: this gets triggered on level loading, but doesn't seem to matter there
 				String err = "`tryCondenseDupes(.)` called when `trimmedMessages` is empty";
 				LOGGER.warn(err);
 				//ChatPatches.pushInfoToast("Duplicate condenser warning", err);
-			}
+			}*/
 			return incoming;
 		}
 

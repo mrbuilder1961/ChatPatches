@@ -55,30 +55,6 @@ import net.minecraft.client.multiplayer.chat.GuiMessageSource;
  * backing up the messages and history stored within.
  */
 public class ChatLog {
-	/** Tracks asynchronous loading and client-thread restoration of the chat log. */
-	public enum RestoreState {
-		/** The chat log has not been initialized during this session. */
-		INIT,
-		/** The saved chat log is being deserialized on an I/O worker thread. */
-		LOADING,
-		/** Saved messages and sent-message history are being restored on the client thread. */
-		RESTORING,
-		/** Live messages captured during loading are being replayed on the client thread. */
-		DRAINING,
-		/** Initial restoration is finished and messages should be processed normally. */
-		DONE
-	}
-
-	private record PendingMessage(
-		Component component,
-		MessageSignature signature,
-		ChatUtil.MessageData messageData,
-		/*? if <=1.20.4 {*//*int addedTime,*//*?}*/
-		/*? if >=26.1 {*/GuiMessageSource source,/*?}*/
-		GuiMessageTag tag
-		/*? if <=1.20.4 {*//*, boolean refreshing*//*?}*/
-	) {}
-
     /**
      * Serializes as a {@link Pair} to avoid needing a dedicated class.
 	 * {@link #messages} are first and {@link #history} is second, and the native
@@ -102,7 +78,7 @@ public class ChatLog {
 	);
     public static final Path PATH = FabricLoader.getInstance().getGameDir().resolve("logs").resolve("chatlog.json");
 	// idea: if i keep the option to not reject all delete message packets, add a new indicator red ATTEMPTED_DELETION OR custom MODIFIED for when that happens
-    public static final GuiMessageTag RESTORED_INDICATOR = new GuiMessageTag(0x382FB5, /*not realistically doable rn*/ null, Component.translatable("text.chatpatches.restored"), "Restored");
+    public static final GuiMessageTag RESTORED_INDICATOR = new GuiMessageTag(0x382FB5, /*idea: could use the new EnumMixin thing?*/ null, Component.translatable("text.chatpatches.restored"), "Restored");
 
     private static final int DEFAULT_SIZE = 100;
 	private static final int IO_THRESHOLD_SUGGESTION = 1000;
@@ -380,6 +356,7 @@ public class ChatLog {
 				String data = GsonHelper.toStableString(json);
 				Path path = PATH;
 
+				//noinspection ConstantValue: it will be null if deserialization fails
 				if(json == null) {
 					// noinspection Convert2MethodRef: makes stonecutter life easier
 					var err = result.error().map(e -> e.message()).orElse(ChatFormatting.RED + "Unknown cause");
@@ -619,4 +596,29 @@ public class ChatLog {
 			serialize();
 		}
     }
+
+
+	/** Tracks asynchronous loading and client-thread restoration of the chat log. */
+	public enum RestoreState {
+		/** The chat log has not been initialized during this session. */
+		INIT,
+		/** The saved chat log is being deserialized on an I/O worker thread. */
+		LOADING,
+		/** Saved messages and sent-message history are being restored on the client thread. */
+		RESTORING,
+		/** Live messages captured during loading are being replayed on the client thread. */
+		DRAINING,
+		/** Initial restoration is finished and messages should be processed normally. */
+		DONE
+	}
+
+	private record PendingMessage(
+		Component component,
+		MessageSignature signature,
+		ChatUtil.MessageData messageData,
+		/*? if <=1.20.4 {*//*int addedTime,*//*?}*/
+		/*? if >=26.1 {*/GuiMessageSource source,/*?}*/
+		GuiMessageTag tag
+		/*? if <=1.20.4 {*//*, boolean refreshing*//*?}*/
+	) {}
 }
