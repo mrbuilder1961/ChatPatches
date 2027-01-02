@@ -108,11 +108,6 @@ public class ChatLog {
 	private static final int IO_THRESHOLD_SUGGESTION = 1000;
 	@Language("json")
 	private static final String EMPTY_JSON = "{\"messages\":[],\"history\":[]}";
-	/**
-	 * Convenience object that's also used for determining if the chat log has
-	 * been deserialized yet.
-	 */
-	private static final ObjectList<?> EMPTY_LIST = newSyncedObjectList(null);
 
 	private static Minecraft mc() { return Minecraft.getInstance(); }
 
@@ -121,10 +116,8 @@ public class ChatLog {
     private static int lastHistoryCount = -1, lastMessageCount = -1;
     private static int ticksUntilSave = config.chatlogSaveInterval * SharedConstants.TICKS_PER_MINUTE;
 
-    @SuppressWarnings("unchecked")
-	private static ObjectList<Component> messages = (ObjectList<Component>) EMPTY_LIST;
-    @SuppressWarnings("unchecked")
-    private static ObjectList<String> history = (ObjectList<String>) EMPTY_LIST;
+	private static ObjectList<Component> messages = newSyncedObjectList(null);
+    private static ObjectList<String> history = newSyncedObjectList(null);
 
     /**
      * @return If {@code source} is null, returns a new synchronized object
@@ -566,9 +559,8 @@ public class ChatLog {
     /**
      * Attempts to load the chat log from {@link #PATH} and restore it into the game.
 	 * Only does so if the chat log is {@linkplain Config#chatlog enabled in the config}
-	 * and hasn't been deserialized yet (when {@link #messages} and {@link #history}
-	 * are both still equal to {@link #EMPTY_LIST}). <b>Executed on an {@linkplain
-     * Util#ioPool() I/O worker thread} to avoid freezing the render
+	 * and hasn't been deserialized yet ({@code restoreState != DONE}). <b>Executed on an
+	 * {@linkplain Util#ioPool() I/O worker thread} to avoid freezing the render
 	 * thread.</b>
 	 *
 	 * @param force {@code true} to force loading the chat log even if it's been
@@ -580,19 +572,17 @@ public class ChatLog {
 	 * assumes the render thread will always be used.
      */
 	public static void load(boolean force) {
-		if(config.chatlog && ((messages == EMPTY_LIST && history == EMPTY_LIST) || force)) {
-			if(isWorking()) {
-				return;
-			}
+		// if disabled, still working or done loading, and not being forced: nothing to do
+		if(!config.chatlog || (restoreState == RestoreState.DONE && !force)) return;
+		if(isWorking()) return;
 
-			restoreState = RestoreState.LOADING;
-			try {
-				CompletableFuture.runAsync(ChatLog::deserialize, Util.ioPool())
-					.whenCompleteAsync((unused, error) -> finishLoading(error), mc());
-			} catch(RuntimeException e) {
-				finishLoading(e);
-			}
-        }
+		restoreState = RestoreState.LOADING;
+		try {
+			CompletableFuture.runAsync(ChatLog::deserialize, Util.ioPool())
+				.whenCompleteAsync((unused, error) -> finishLoading(error), mc());
+		} catch(RuntimeException e) {
+			finishLoading(e);
+		}
     }
 
     /**
