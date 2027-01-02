@@ -2,7 +2,8 @@
 
 ## Chat Patches `8.1.0` for Minecraft 1.20.1, 1.21.1, 1.21.11, 26.1-4.1 on Fabric, Quilt
 - Fixed the chat log silently refusing to write to disk when entirely full
-- Fixed a `ClassCastException` rarely being thrown by the chat log when first joining a world or server
+- Fixed a `ClassCastException` rarely being thrown by the chat log when first joining a world or server ([#355](https://www.github.com/mrbuilder1961/ChatPatches/issues/355))
+- Fixed another 'Chat log codec error', this time about damage types and `HolderSet` ([#358](https://www.github.com/mrbuilder1961/ChatPatches/issues/358))
 - **NOTE: I've decided that legacy Forge support is currently too overbearing to implement, especially considering NeoForge's current prevalence and widespread 
   support.** NeoForge on the other hand, is still **very much planned and in-development**!
 - LOTS of under-the-hood dev changes, as always (this time there's some really nice stuff tho :D)

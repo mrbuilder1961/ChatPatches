@@ -353,9 +353,13 @@ stonecutter { // https://stonecutter.kikugie.dev/wiki/config/params
         str(v262, ".setScreen(", ".gui.setScreen(")
 
         val v263 = current.parsed >= "26.3"
-        str(v263, "net.minecraft.resources.RegistryFi", "net.minecraft.core.registries.codec.RegistryFi") // Registry(File|Fixed)Codec
         str(v263, "org.lwjgl.glfw.GLFW", "com.mojang.blaze3d.platform.InputConstants")
         str(v263, "GLFW.GLFW_", "InputConstants.")
+        regex(v263) {
+            // currently covers RegistryFileCodec, RegistryFixedCodec, and HolderSetCodec
+            replace("net.minecraft.resources.(\\w+)Codec", "net.minecraft.core.registries.codec.$1Codec",
+                "net.minecraft.core.registries.codec.(\\w+)Codec", "net.minecraft.resources.$1Codec")
+        }
 
         val v264 = current.parsed >= "26.4"
         str(v264, ".visit(", ".visitUnbounded(")

@@ -8,6 +8,7 @@ import obro1961.chatpatches.ChatPatches;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+@SuppressWarnings("UnusedMixin") // controlled by Fletching Table as configured below
 @MixinEnvironment(type = MixinEnvironment.Env.CLIENT)
 @Mixin(CommandHistory.class)
 public abstract class CommandHistoryMixin {

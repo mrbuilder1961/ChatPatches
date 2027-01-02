@@ -72,8 +72,8 @@ public class ChatLog {
 			.codec(),
 		Codec.STRING
 			.listOf()
-			.xmap(ChatLog::newSyncedObjectList, Function.identity()) // makes the lists synchronized and mutable
-			.fieldOf("history") // with a default value, errors are silently ignored
+			.xmap(ChatLog::newSyncedObjectList, Function.identity())
+			.fieldOf("history")
 			.codec()
 	);
     public static final Path PATH = FabricLoader.getInstance().getGameDir().resolve("logs").resolve("chatlog.json");
